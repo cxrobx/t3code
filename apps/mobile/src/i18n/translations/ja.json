@@ -7640,7 +7640,13 @@
   "82aeb2358dc16045": [["groups"], " を待っています"],
   "1bd9dfcadea4c554": [["groups"], " を実行中"],
   "5caab9cd43475707": ["あなたの操作待ち · ", ["kind"]],
-  "ece450a743ee54dc": ["あなたの操作待ち · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "あなたの操作待ち · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "対応待ち",
   "94d9357656f20c22": ["あなたの操作待ち · ", ["tasks"]],
   "d0a56145cb89b208": "サブエージェントを待っています",
@@ -10074,6 +10080,19 @@
   "8bac05ba4a2e72e0": ["ローカルの接続カタログを移行できませんでした: ", ["cause"]],
   "fae7a198c6fa085d": ["モバイルデバイスの ID を読み込めませんでした: ", ["cause"]],
   "4a7775ae5fe46d1b": [["feature"], " の環境はデスクトップアプリでのみ利用できます。"],
+  "36c7a1f2adb23cbb": "Send to CX Code",
+  "2336aeedb9bb9c14": "Note",
+  "2b32ca48c990923c": "Add a note (optional)",
+  "3da6d889f1c277f6": "Pick when it is sent",
+  "e7962f7d6be47dfd": "Choosing a project…",
+  "b40212b2db4a66fa": ["Suggested: ", ["reason"]],
+  "cef6f511fbf9a58d": "The suggestion did not load. You can still send, or pick a project.",
+  "ac2f768b299db5fa": "You can send now and it goes to the best match.",
+  "89d98dbc09a3a507": "Show fewer projects",
+  "84322ae4c811599d": "Another project",
+  "6f7fef45208ff82b": "Find a thread",
+  "8d6556a8dbd3058f": "Or add to a thread",
+  "79c729d193b7f536": "Edit as a draft instead",
   "8517e3e4bca375b4": "通知へのアクセスは許可されましたが、Mac mini のプッシュブリッジに接続できませんでした。接続できしだい通知が始まります。",
   "2cf249b56ab4041e": "このアプリの通知をオフにするには、システムの設定を開いてください。",
   "fe578b3b51ba8f49": "選択内容は保存されましたが、Mac mini のプッシュブリッジに接続できませんでした。次にアプリを開いたときに反映されます。",
@@ -10112,6 +10131,13 @@
   "578c5e17788600b9": "ファイルも元に戻す",
   "50929c5aabf537e6": "巻き戻して変更を保持",
   "6e597eeb80483dda": "ここから編集",
+  "9a726dafca1759f6": "Reply",
+  "2809aeaf6482b9b8": "Your answer",
+  "e6e0565e0ba6b471": ["Option ", ["_gt_1"]],
+  "77c66060c64338f3": "Your answer was not sent",
+  "73694393eb20f127": "Open the thread to answer.",
+  "fbdc35e6781bf3a9": "No answer from the Mac mini. Check your threads before sending this again.",
+  "9b37c8ebf052ec2d": "Could not reach the Mac mini. Check Tailscale, then try again.",
   "fd9d2ae3840573a0": "このデバイスではファイルの保存と共有を利用できません。",
   "5190febb53736f24": "共有シートを開けませんでした。もう一度お試しください。",
   "b90994319a7ac242": "このデバイスにはこの形式を表示できるアプリがありません。保存または共有して、別の場所で開いてください。",
@@ -12244,6 +12270,18 @@
   "fb66d39aaa1fec32": ["サイドチャット ", ["title"], " を開く、承認が必要"],
   "3ed6c4abd72e6b31": ["サイドチャット ", ["title"], " を開く、入力が必要"],
   "0393de22f4c75ab3": "サイドチャット",
+  "0a7bdc287a94557a": "Make it sound like me",
+  "0cf8e668872c75e8": "It kept your wording.",
+  "0b1315e1411e418c": "It is rewriting something else. Try again in a moment.",
+  "0039dea5b81ecfc0": "Could not reach Voice Rewrite. Check Tailscale, then try again.",
+  "c3a96296fce1bf9e": "Drafts in this reply",
+  "9af41779502534ed": "Text",
+  "f9e428e31276a07a": "DM",
+  "0f5b427987aa98b9": "Draft",
+  "5a30b7a75615f99d": "Voice Rewrite takes up to 1,200 characters.",
+  "d951ede18d88ab8c": "Rewrite",
+  "59bdb94e8c9bf190": "Rewrite again",
+  "b48437bc3633ce32": "Go back to the earlier version",
   "7f2677966de2725a": [["label"], " ワークフロー、", ["status"]],
   "f59949f88261d67a": "ワークフローを折りたたみます",
   "b176915355b94aa1": "現在のフェーズを開きます",
@@ -12938,7 +12976,13 @@
   "e94e473de6830d10": "グループ",
   "a65290b28738cfdc": "グループを更新できませんでした",
   "fd27cb192580730f": [
-    ["count", "plural", { "other": [["count"], " 件のスレッドを更新できませんでした"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件のスレッドを更新できませんでした"]
+      }
+    ]
   ],
   "c2cb29128044e0d2": "新しいグループ",
   "2cec26b48868bb17": "作成",
@@ -12946,7 +12990,15 @@
   "3399ff8d8652ca56": "スレッドは現在の一覧に残ります。",
   "9f93cd2411723c4a": "スレッドを長押しし、「その他」→「グループに追加」を選びます。グループ内なら「その他」→「グループ」を選びます。フォークとエージェントが開始したスレッドは自動で加わります。サブエージェントは別扱いです。",
   "3842b7c563d94e76": "スレッドを長押しし、「その他」（「整理」があればその中）で「グループに追加」か「グループに移動」を選びます。フォークとエージェントが開始したスレッドは自動で加わります。サブエージェントは別扱いです。",
-  "47cd1f3aafc890ef": [["count", "plural", { "other": ["スレッド ", ["shown"], " 件"] }]],
+  "47cd1f3aafc890ef": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["スレッド ", ["shown"], " 件"]
+      }
+    ]
+  ],
   "5ca008b1629ffacb": ["プルリクエスト：", ["count"]],
   "3e9a8eef15d24479": "グループのスレッドを表示します。",
   "5de57696f3ecc2e5": "グループのスレッドを隠します。",
@@ -13508,10 +13560,22 @@
   "3b2d9ef9d4799c03": "スレッドを開くとき",
   "a4b4399b75cd2179": "末尾に移動する代わりに、最後に送ったメッセージを上部に表示し、その下に返信を表示します。",
   "d181b3bad4079daa": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックを作成しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックを作成しました"]
+      }
+    ]
   ],
   "e7c9da1231bedb7a": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックの作成を試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックの作成を試みました"]
+      }
+    ]
   ],
   "99d5c1ebf7b55fa5": [
     [
@@ -13528,10 +13592,22 @@
     ]
   ],
   "7691b8f075264bbf": [
-    ["count", "plural", { "other": ["T3 ツールを ", ["count"], " 回検索しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールを ", ["count"], " 回検索しました"]
+      }
+    ]
   ],
   "8da6d26f2524bdc3": [
-    ["count", "plural", { "other": ["T3 ツールの検索を ", ["count"], " 回試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールの検索を ", ["count"], " 回試みました"]
+      }
+    ]
   ],
   "0bbbf11cb77ddc50": [
     [

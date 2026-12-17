@@ -46,6 +46,7 @@ import {
   startAgentLiveActivity,
 } from "./agentLiveActivity";
 import { resolveCloudPublicConfig } from "../cloud/publicConfig";
+import { forkOwnsLiveCard, forkPushToStartToken } from "../../fork/liveCard";
 import { forkPushBridgeUrl } from "../../fork/pushBridge";
 import { supportsAgentAwarenessPush } from "./capabilities";
 import { makeRelayDeviceRegistrationRequest, resolveApsEnvironment } from "./registrationPayload";
@@ -519,7 +520,7 @@ export function armAgentAwarenessLiveActivityForLocalWork(input: {
   readonly threadTitle: string;
   readonly projectTitle: string;
 }): void {
-  if (!canRegisterRemoteLiveActivities() || !relayTokenProvider) {
+  if (forkOwnsLiveCard() || !canRegisterRemoteLiveActivities() || !relayTokenProvider) {
     return;
   }
   if (!environmentPublishesAgentActivity(input.environmentId)) {
@@ -785,6 +786,7 @@ const registerDevice = Effect.fn("remoteRegistration.registerDevice")(function* 
             : {}),
           notificationsEnabled: pushTokenRegistration.notificationsEnabled,
           preferences,
+          ...forkPushToStartToken(),
         }),
         expectedGeneration,
         input.force,
@@ -1164,7 +1166,7 @@ export const refreshActiveLiveActivityRemoteRegistration = Effect.fn(
       }).pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<LiveActivity<AgentActivityProps>>));
       if (armedMeanwhile.length > 0) {
         activities = [...armedMeanwhile];
-      } else if (snapshot?.aggregate && snapshot.aggregate.activeCount > 0) {
+      } else if (!forkOwnsLiveCard() && snapshot?.aggregate && snapshot.aggregate.activeCount > 0) {
         const aggregate = snapshot.aggregate;
         const primed = yield* Effect.try({
           try: () =>

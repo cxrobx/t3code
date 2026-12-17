@@ -40,13 +40,20 @@ export function applyForkConfig(
       ...rewritten.extra,
       cxPushBridge:
         pushBridgeUrl && pushBridgeToken ? { url: pushBridgeUrl, token: pushBridgeToken } : null,
+      // Chris's services on the Mac mini, reachable only on his tailnet.
+      cxInboxUrl: env.CXFORK_INBOX_URL?.trim() || null,
+      cxVoiceRewriteUrl: env.CXFORK_VOICE_REWRITE_URL?.trim() || null,
     },
     icon: "./assets/fork/cx-code-icon.png",
     // Upstream's Expo OTA updates would replace this build's JavaScript with the official bundle,
     // silently undoing the fork's patches.
     updates: { ...rewritten.updates, enabled: false },
     // Several windows side by side on the iPhone Duo and iPad.
-    plugins: [...(rewritten.plugins ?? []), "./plugins/withForkMultipleWindows.cjs"],
+    plugins: [
+      ...(rewritten.plugins ?? []),
+      "./plugins/withForkMultipleWindows.cjs",
+      "./plugins/withForkBackgroundStart.cjs",
+    ],
     ios: {
       ...rewritten.ios,
       appleTeamId: teamId,

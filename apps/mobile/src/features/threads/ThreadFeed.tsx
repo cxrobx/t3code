@@ -1,6 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { CollapsibleUserMessageBody } from "./CollapsibleUserMessageBody";
+import { openForkAppLink, withForkAppLinks } from "../../fork/appLinks";
+import { VoiceDraftButton } from "../../fork/VoiceDraftSheet";
 import { ForkEditFromHereButton } from "../../fork/editFromHere";
 import { msg, part, plural, T, useGT, useLocale, useMessages } from "gt-react-native";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
@@ -1650,8 +1652,10 @@ function AssistantMarkdownBlocks(props: {
       }
       if (segment.markdown.trim().length === 0) return null;
       const markdownProps = {
-        markdown: renderCodexInlineDirectivesAsMarkdown(
-          withReferenceDefinitions(segment.markdown, definitions),
+        markdown: withForkAppLinks(
+          renderCodexInlineDirectivesAsMarkdown(
+            withReferenceDefinitions(segment.markdown, definitions),
+          ),
         ),
         skills: props.skills,
         models: props.models,
@@ -2265,6 +2269,12 @@ const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMe
               sourceTitle={props.threadTitle}
             />
           ) : null}
+          <VoiceDraftButton
+            markdown={renderedText}
+            iconColor={iconSubtleColor}
+            buttonSize={props.replyActionSize.button}
+            iconSize={props.replyActionSize.icon}
+          />
           <ReadAloudButton
             id={readAloudId}
             text={renderedText}
@@ -4079,6 +4089,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         });
         return;
       }
+      if (openForkAppLink(presentation.href)) return;
       void openPullRequest(presentation.href);
     }
   };

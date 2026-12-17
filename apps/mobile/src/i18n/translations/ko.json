@@ -7557,7 +7557,13 @@
   "82aeb2358dc16045": [["groups"], " 대기 중"],
   "1bd9dfcadea4c554": [["groups"], " 실행 중"],
   "5caab9cd43475707": ["사용자 작업 대기 중 · ", ["kind"]],
-  "ece450a743ee54dc": ["사용자 작업 대기 중 · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "사용자 작업 대기 중 · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "조치 필요",
   "94d9357656f20c22": ["사용자 작업 대기 중 · ", ["tasks"]],
   "d0a56145cb89b208": "서브에이전트 대기 중",
@@ -9977,6 +9983,19 @@
   "8bac05ba4a2e72e0": ["로컬 연결 카탈로그를 마이그레이션할 수 없습니다: ", ["cause"]],
   "fae7a198c6fa085d": ["모바일 기기 ID를 불러올 수 없습니다: ", ["cause"]],
   "4a7775ae5fe46d1b": [["feature"], " 환경은 데스크톱 앱에서만 사용할 수 있습니다."],
+  "36c7a1f2adb23cbb": "Send to CX Code",
+  "2336aeedb9bb9c14": "Note",
+  "2b32ca48c990923c": "Add a note (optional)",
+  "3da6d889f1c277f6": "Pick when it is sent",
+  "e7962f7d6be47dfd": "Choosing a project…",
+  "b40212b2db4a66fa": ["Suggested: ", ["reason"]],
+  "cef6f511fbf9a58d": "The suggestion did not load. You can still send, or pick a project.",
+  "ac2f768b299db5fa": "You can send now and it goes to the best match.",
+  "89d98dbc09a3a507": "Show fewer projects",
+  "84322ae4c811599d": "Another project",
+  "6f7fef45208ff82b": "Find a thread",
+  "8d6556a8dbd3058f": "Or add to a thread",
+  "79c729d193b7f536": "Edit as a draft instead",
   "8517e3e4bca375b4": "알림 접근 권한은 허용되었지만 Mac mini의 푸시 브리지에 연결할 수 없습니다. 연결되면 알림이 시작됩니다.",
   "2cf249b56ab4041e": "이 앱의 알림을 끄려면 시스템 설정을 여세요.",
   "fe578b3b51ba8f49": "선택 사항은 저장되었지만 Mac mini의 푸시 브리지에 연결할 수 없습니다. 다음에 앱을 열 때 적용됩니다.",
@@ -10015,6 +10034,13 @@
   "578c5e17788600b9": "파일도 되돌리기",
   "50929c5aabf537e6": "되돌리고 변경 사항 유지",
   "6e597eeb80483dda": "여기서부터 편집",
+  "9a726dafca1759f6": "Reply",
+  "2809aeaf6482b9b8": "Your answer",
+  "e6e0565e0ba6b471": ["Option ", ["_gt_1"]],
+  "77c66060c64338f3": "Your answer was not sent",
+  "73694393eb20f127": "Open the thread to answer.",
+  "fbdc35e6781bf3a9": "No answer from the Mac mini. Check your threads before sending this again.",
+  "9b37c8ebf052ec2d": "Could not reach the Mac mini. Check Tailscale, then try again.",
   "fd9d2ae3840573a0": "이 기기에서는 파일 저장 및 공유를 사용할 수 없습니다.",
   "5190febb53736f24": "공유 시트를 열 수 없습니다. 다시 시도하세요.",
   "b90994319a7ac242": "이 기기에는 이 형식을 표시할 수 있는 앱이 없습니다. 저장하거나 공유해 다른 곳에서 여세요.",
@@ -12150,6 +12176,18 @@
   "fb66d39aaa1fec32": ["사이드 채팅 ", ["title"], " 열기, 승인 필요"],
   "3ed6c4abd72e6b31": ["사이드 채팅 ", ["title"], " 열기, 입력 필요"],
   "0393de22f4c75ab3": "사이드 채팅",
+  "0a7bdc287a94557a": "Make it sound like me",
+  "0cf8e668872c75e8": "It kept your wording.",
+  "0b1315e1411e418c": "It is rewriting something else. Try again in a moment.",
+  "0039dea5b81ecfc0": "Could not reach Voice Rewrite. Check Tailscale, then try again.",
+  "c3a96296fce1bf9e": "Drafts in this reply",
+  "9af41779502534ed": "Text",
+  "f9e428e31276a07a": "DM",
+  "0f5b427987aa98b9": "Draft",
+  "5a30b7a75615f99d": "Voice Rewrite takes up to 1,200 characters.",
+  "d951ede18d88ab8c": "Rewrite",
+  "59bdb94e8c9bf190": "Rewrite again",
+  "b48437bc3633ce32": "Go back to the earlier version",
   "7f2677966de2725a": [["label"], " 워크플로, ", ["status"]],
   "f59949f88261d67a": "워크플로를 접습니다",
   "b176915355b94aa1": "현재 단계를 엽니다",
@@ -12855,7 +12893,13 @@
   "e94e473de6830d10": "그룹",
   "a65290b28738cfdc": "그룹을 업데이트할 수 없음",
   "fd27cb192580730f": [
-    ["count", "plural", { "other": ["스레드 ", ["count"], "개를 업데이트할 수 없음"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["스레드 ", ["count"], "개를 업데이트할 수 없음"]
+      }
+    ]
   ],
   "c2cb29128044e0d2": "새 그룹",
   "2cec26b48868bb17": "만들기",
@@ -12863,7 +12907,15 @@
   "3399ff8d8652ca56": "스레드는 현재 목록에 그대로 남습니다.",
   "9f93cd2411723c4a": "스레드를 길게 누르세요. ‘더 보기’ → ‘그룹에 추가’를, 이미 그룹에 있으면 ‘더 보기’ → ‘그룹’을 선택하세요. 포크와 에이전트가 시작한 스레드는 자동으로 추가됩니다. 서브에이전트는 별도로 유지됩니다.",
   "3842b7c563d94e76": "스레드를 길게 누르고 ‘더 보기’에서 ‘그룹에 추가’ 또는 ‘그룹으로 이동’을 선택하세요. ‘분류’가 있으면 그 안에 있습니다. 포크와 에이전트가 시작한 스레드는 자동으로 추가됩니다. 서브에이전트는 별도로 유지됩니다.",
-  "47cd1f3aafc890ef": [["count", "plural", { "other": ["스레드 ", ["shown"], "개"] }]],
+  "47cd1f3aafc890ef": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["스레드 ", ["shown"], "개"]
+      }
+    ]
+  ],
   "5ca008b1629ffacb": ["풀 리퀘스트: ", ["count"]],
   "3e9a8eef15d24479": "그룹의 스레드를 표시합니다.",
   "5de57696f3ecc2e5": "그룹의 스레드를 숨깁니다.",
@@ -13428,8 +13480,24 @@
   "025dcc42eb22e58a": "마지막 메시지에서 스레드 열기",
   "3b2d9ef9d4799c03": "스레드 열기",
   "a4b4399b75cd2179": "끝으로 이동하는 대신 마지막으로 보낸 메시지를 맨 위에, 답변을 그 아래에 표시합니다.",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건을 작성함"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건을 작성함"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건 작성 시도"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -13444,8 +13512,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["T3 도구 ", ["count"], "회 검색함"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["T3 도구 검색 ", ["count"], "회 시도"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 ", ["count"], "회 검색함"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 검색 ", ["count"], "회 시도"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",

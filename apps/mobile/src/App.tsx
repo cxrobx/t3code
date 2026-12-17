@@ -125,6 +125,9 @@ import { pruneNewTaskFlowStates } from "./features/threads/new-task-flow-state";
 import { pruneNewTaskBranchCheckouts } from "./features/threads/NewTaskDraftRouteScreen";
 import { installAppUpdateChecks } from "./features/updates/app-updates";
 import { perfProbe } from "./features/development/perf-probe-hooks";
+import { ForkShareHost } from "./fork/ForkShareSheet";
+import { installForkServices } from "./fork/services";
+import { VoiceDraftHost } from "./fork/VoiceDraftSheet";
 
 import "../global.css";
 
@@ -252,6 +255,7 @@ const appServiceDisposers = [
   installThreadOutboxDelivery(),
   installComposerAttachmentUploads(),
   startIncomingShareInbox(),
+  installForkServices(),
   installAgentNotificationNavigation(linkToAppPath),
   installAppShortcuts(linkToAppPath),
   installAppUpdateChecks(),
@@ -408,6 +412,8 @@ function AppContent() {
                 <Dialog.Host />
                 <ThreadArrangementHost />
                 <AccountSheetHost />
+                <ForkShareHost />
+                <VoiceDraftHost />
                 <ProjectChipIconRasterizer />
               </NativeLayoutMetricsProvider>
             </GlobalVoiceInputControl>

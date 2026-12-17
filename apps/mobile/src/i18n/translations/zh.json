@@ -7315,7 +7315,13 @@
   "82aeb2358dc16045": ["正在等待 ", ["groups"]],
   "1bd9dfcadea4c554": ["正在运行 ", ["groups"]],
   "5caab9cd43475707": ["等待你操作 · ", ["kind"]],
-  "ece450a743ee54dc": ["等待你操作 · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "等待你操作 · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "需要你",
   "94d9357656f20c22": ["等待你操作 · ", ["tasks"]],
   "d0a56145cb89b208": "正在等待子智能体",
@@ -9719,6 +9725,19 @@
   "8bac05ba4a2e72e0": ["无法迁移本地连接目录：", ["cause"]],
   "fae7a198c6fa085d": ["无法加载移动设备身份：", ["cause"]],
   "4a7775ae5fe46d1b": [["feature"], " 环境仅在桌面应用中可用。"],
+  "36c7a1f2adb23cbb": "Send to CX Code",
+  "2336aeedb9bb9c14": "Note",
+  "2b32ca48c990923c": "Add a note (optional)",
+  "3da6d889f1c277f6": "Pick when it is sent",
+  "e7962f7d6be47dfd": "Choosing a project…",
+  "b40212b2db4a66fa": ["Suggested: ", ["reason"]],
+  "cef6f511fbf9a58d": "The suggestion did not load. You can still send, or pick a project.",
+  "ac2f768b299db5fa": "You can send now and it goes to the best match.",
+  "89d98dbc09a3a507": "Show fewer projects",
+  "84322ae4c811599d": "Another project",
+  "6f7fef45208ff82b": "Find a thread",
+  "8d6556a8dbd3058f": "Or add to a thread",
+  "79c729d193b7f536": "Edit as a draft instead",
   "8517e3e4bca375b4": "已授予通知权限，但无法连接 Mac mini 上的推送桥接服务。连接成功后即会开始通知。",
   "2cf249b56ab4041e": "打开系统设置以关闭此应用的通知。",
   "fe578b3b51ba8f49": "你的选择已保存，但无法连接 Mac mini 上的推送桥接服务。下次打开应用时将会生效。",
@@ -9757,6 +9776,13 @@
   "578c5e17788600b9": "同时还原文件",
   "50929c5aabf537e6": "回退并保留更改",
   "6e597eeb80483dda": "从这里编辑",
+  "9a726dafca1759f6": "Reply",
+  "2809aeaf6482b9b8": "Your answer",
+  "e6e0565e0ba6b471": ["Option ", ["_gt_1"]],
+  "77c66060c64338f3": "Your answer was not sent",
+  "73694393eb20f127": "Open the thread to answer.",
+  "fbdc35e6781bf3a9": "No answer from the Mac mini. Check your threads before sending this again.",
+  "9b37c8ebf052ec2d": "Could not reach the Mac mini. Check Tailscale, then try again.",
   "fd9d2ae3840573a0": "此设备无法保存和分享文件。",
   "5190febb53736f24": "无法打开分享面板。请重试。",
   "b90994319a7ac242": "此设备上没有应用可以显示此格式。请保存或分享后在其他地方打开。",
@@ -11857,6 +11883,18 @@
   "fb66d39aaa1fec32": ["打开侧聊 ", ["title"], "，需要批准"],
   "3ed6c4abd72e6b31": ["打开侧聊 ", ["title"], "，需要输入"],
   "0393de22f4c75ab3": "侧聊",
+  "0a7bdc287a94557a": "Make it sound like me",
+  "0cf8e668872c75e8": "It kept your wording.",
+  "0b1315e1411e418c": "It is rewriting something else. Try again in a moment.",
+  "0039dea5b81ecfc0": "Could not reach Voice Rewrite. Check Tailscale, then try again.",
+  "c3a96296fce1bf9e": "Drafts in this reply",
+  "9af41779502534ed": "Text",
+  "f9e428e31276a07a": "DM",
+  "0f5b427987aa98b9": "Draft",
+  "5a30b7a75615f99d": "Voice Rewrite takes up to 1,200 characters.",
+  "d951ede18d88ab8c": "Rewrite",
+  "59bdb94e8c9bf190": "Rewrite again",
+  "b48437bc3633ce32": "Go back to the earlier version",
   "7f2677966de2725a": [["label"], " 工作流，", ["status"]],
   "f59949f88261d67a": "折叠工作流",
   "b176915355b94aa1": "打开当前阶段",
@@ -12543,14 +12581,30 @@
   "78b96e6088c4cb45": "从分组中移除",
   "e94e473de6830d10": "分组",
   "a65290b28738cfdc": "无法更新分组",
-  "fd27cb192580730f": [["count", "plural", { "other": [["count"], " 个会话无法更新"] }]],
+  "fd27cb192580730f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个会话无法更新"]
+      }
+    ]
+  ],
   "c2cb29128044e0d2": "新建分组",
   "2cec26b48868bb17": "创建",
   "24f4b84c739c460f": ["要取消分组「", ["name"], "」吗？"],
   "3399ff8d8652ca56": "会话会留在当前列表中。",
   "9f93cd2411723c4a": "长按会话，选择“更多”→“添加到分组”。已分组的会话请选择“更多”→“分组”。分叉和智能体发起的会话会自动加入分组。子智能体保持独立。",
   "3842b7c563d94e76": "长按会话，打开“更多”，如有“整理”子菜单，请将其打开。选择“添加到分组”或“移到分组”。分叉和智能体发起的会话会自动加入分组。子智能体保持独立。",
-  "47cd1f3aafc890ef": [["count", "plural", { "other": [["shown"], " 个会话"] }]],
+  "47cd1f3aafc890ef": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["shown"], " 个会话"]
+      }
+    ]
+  ],
   "5ca008b1629ffacb": ["PR：", ["count"]],
   "3e9a8eef15d24479": "显示分组中的会话。",
   "5de57696f3ecc2e5": "隐藏分组中的会话。",
@@ -13113,8 +13167,24 @@
   "025dcc42eb22e58a": "在你的最后一条消息处打开线程",
   "3b2d9ef9d4799c03": "打开线程",
   "a4b4399b75cd2179": "将你最后发送的消息显示在顶部、回复显示在其下方，而不是跳到末尾。",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["已撰写 ", ["count"], " 份 T3 反馈"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["尝试撰写 ", ["count"], " 份 T3 反馈"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已撰写 ", ["count"], " 份 T3 反馈"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["尝试撰写 ", ["count"], " 份 T3 反馈"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -13129,8 +13199,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["已搜索 T3 工具 ", ["count"], " 次"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["尝试搜索 T3 工具 ", ["count"], " 次"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已搜索 T3 工具 ", ["count"], " 次"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["尝试搜索 T3 工具 ", ["count"], " 次"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",

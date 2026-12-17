@@ -8118,7 +8118,13 @@
   "82aeb2358dc16045": ["En attente de ", ["groups"]],
   "1bd9dfcadea4c554": ["Exécution de ", ["groups"]],
   "5caab9cd43475707": ["En attente de toi · ", ["kind"]],
-  "ece450a743ee54dc": ["En attente de toi · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "En attente de toi · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "Attend ton action",
   "94d9357656f20c22": ["En attente de toi · ", ["tasks"]],
   "d0a56145cb89b208": "En attente d’un sous-agent",
@@ -10599,6 +10605,19 @@
     ["feature"],
     " ne sont disponibles que dans l’app de bureau."
   ],
+  "36c7a1f2adb23cbb": "Send to CX Code",
+  "2336aeedb9bb9c14": "Note",
+  "2b32ca48c990923c": "Add a note (optional)",
+  "3da6d889f1c277f6": "Pick when it is sent",
+  "e7962f7d6be47dfd": "Choosing a project…",
+  "b40212b2db4a66fa": ["Suggested: ", ["reason"]],
+  "cef6f511fbf9a58d": "The suggestion did not load. You can still send, or pick a project.",
+  "ac2f768b299db5fa": "You can send now and it goes to the best match.",
+  "89d98dbc09a3a507": "Show fewer projects",
+  "84322ae4c811599d": "Another project",
+  "6f7fef45208ff82b": "Find a thread",
+  "8d6556a8dbd3058f": "Or add to a thread",
+  "79c729d193b7f536": "Edit as a draft instead",
   "8517e3e4bca375b4": "L’accès aux notifications a été accordé, mais le relais de notifications du Mac mini est injoignable. Les notifications commenceront dès qu’il le sera.",
   "2cf249b56ab4041e": "Ouvrez les Réglages du système pour désactiver les notifications de cette app.",
   "fe578b3b51ba8f49": "Votre choix est enregistré, mais le relais de notifications du Mac mini est injoignable. Il s’appliquera à la prochaine ouverture de l’app.",
@@ -10641,6 +10660,13 @@
   "578c5e17788600b9": "Annuler aussi les fichiers",
   "50929c5aabf537e6": "Revenir en arrière en gardant les modifications",
   "6e597eeb80483dda": "Modifier à partir d’ici",
+  "9a726dafca1759f6": "Reply",
+  "2809aeaf6482b9b8": "Your answer",
+  "e6e0565e0ba6b471": ["Option ", ["_gt_1"]],
+  "77c66060c64338f3": "Your answer was not sent",
+  "73694393eb20f127": "Open the thread to answer.",
+  "fbdc35e6781bf3a9": "No answer from the Mac mini. Check your threads before sending this again.",
+  "9b37c8ebf052ec2d": "Could not reach the Mac mini. Check Tailscale, then try again.",
   "fd9d2ae3840573a0": "L’enregistrement et le partage de fichiers ne sont pas disponibles sur cet appareil.",
   "5190febb53736f24": "Impossible d’ouvrir la feuille de partage. Réessayez.",
   "b90994319a7ac242": "Aucune app de cet appareil ne peut afficher ce format. Enregistrez-le ou partagez-le pour l’ouvrir ailleurs.",
@@ -12962,6 +12988,18 @@
   "fb66d39aaa1fec32": ["Ouvrir la discussion annexe ", ["title"], ", approbation requise"],
   "3ed6c4abd72e6b31": ["Ouvrir la discussion annexe ", ["title"], ", réponse requise"],
   "0393de22f4c75ab3": "Discussions annexes",
+  "0a7bdc287a94557a": "Make it sound like me",
+  "0cf8e668872c75e8": "It kept your wording.",
+  "0b1315e1411e418c": "It is rewriting something else. Try again in a moment.",
+  "0039dea5b81ecfc0": "Could not reach Voice Rewrite. Check Tailscale, then try again.",
+  "c3a96296fce1bf9e": "Drafts in this reply",
+  "9af41779502534ed": "Text",
+  "f9e428e31276a07a": "DM",
+  "0f5b427987aa98b9": "Draft",
+  "5a30b7a75615f99d": "Voice Rewrite takes up to 1,200 characters.",
+  "d951ede18d88ab8c": "Rewrite",
+  "59bdb94e8c9bf190": "Rewrite again",
+  "b48437bc3633ce32": "Go back to the earlier version",
   "7f2677966de2725a": ["Workflow ", ["label"], ", ", ["status"]],
   "f59949f88261d67a": "Réduit le workflow",
   "b176915355b94aa1": "Ouvre la phase actuelle",
@@ -13719,7 +13757,14 @@
   "9f93cd2411723c4a": "Appuyez longuement sur un fil. Choisissez « Plus » → « Ajouter au groupe » ou, s’il est déjà groupé, « Plus » → « Groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
   "3842b7c563d94e76": "Appuyez longuement sur un fil. Dans « Plus » puis « Organiser » si présent, choisissez « Ajouter au groupe » ou « Déplacer vers le groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
   "47cd1f3aafc890ef": [
-    ["count", "plural", { "one": [["shown"], " fil"], "other": [["shown"], " fils"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " fil"],
+        "other": [["shown"], " fils"]
+      }
+    ]
   ],
   "5ca008b1629ffacb": ["Pull requests : ", ["count"]],
   "3e9a8eef15d24479": "Affiche les fils du groupe.",

@@ -71,8 +71,15 @@ Settings, all optional, as environment variables in the plist:
 
 - iOS only: no Android (FCM) delivery.
 - A completion that happened while the bridge was down is not announced when it comes back.
-- Live Activities start on the phone (foreground or when you send a message), as in the official
-  app; the bridge never push-starts one.
+- The Live Activity is not a list of running work. It shows threads waiting for an answer, threads that
+  failed and threads that finished in the last 8 hours and haven't been opened, and it ends when none are
+  left. The bridge starts it by push (`attributes-type: LiveActivityAttributes`). A card that iOS started
+  but whose update token never came back blocks another start for 30 minutes; opening the app sends the
+  token. A card swiped away comes back only for something new.
+- Approval and question alerts carry the request itself (`cxAnswer` and a category), so the app can answer
+  from the notification. The bridge stays read-only: it reads the thread's pending request over HTTP and
+  the app sends the answer. Approve is offered only when the alert shows the whole command. The command
+  or question text passes through Apple's push service and shows on the Lock Screen.
 - One user: every registered device sees every thread on the mini's server.
 - The bridge token is in the app bundle, so anyone holding the installed app could register a
   device. Reaching the bridge also needs the tailnet.

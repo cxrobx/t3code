@@ -23,3 +23,16 @@ apps/mobile/src/widgets/AgentActivityWidget.tsx|summary || (accessory ? "CX Code
 apps/mobile/src/components/CompactBrandTitle.tsx|import { CXWordmark as T3Wordmark } from "../fork/CXWordmark";
 apps/mobile/src/components/BrandMark.tsx|source={FORK_BRAND_MARK_SOURCE}
 apps/mobile/src/components/BrandMark.tsx|{FORK_APP_NAME}
+apps/mobile/src/App.tsx|installForkServices(),
+apps/mobile/src/App.tsx|<ForkShareHost />
+apps/mobile/src/App.tsx|<VoiceDraftHost />
+apps/mobile/src/features/agent-awareness/notificationNavigation.ts|if (interceptForkNotificationResponse(response)) return;
+apps/mobile/src/features/agent-awareness/remoteRegistration.ts|if (forkOwnsLiveCard() || !canRegisterRemoteLiveActivities()
+apps/mobile/src/features/agent-awareness/remoteRegistration.ts|!forkOwnsLiveCard() &&
+apps/mobile/src/features/agent-awareness/remoteRegistration.ts|...forkPushToStartToken(),
+apps/mobile/src/connection/platform.ts|forkConnectionWakeups,
+apps/mobile/src/features/sharing/IncomingShareProvider.tsx|if (presentForkShare(snapshot.drafts[0], consumeShare)) return;
+apps/mobile/src/features/threads/ThreadFeed.tsx|markdown: withForkAppLinks(
+apps/mobile/src/features/threads/ThreadFeed.tsx|if (openForkAppLink(presentation.href)) return;
+apps/mobile/src/features/threads/ThreadFeed.tsx|<VoiceDraftButton
+apps/mobile/src/lib/markdownLinks.ts|/^(?:mailto|tel|cxtasks):/i

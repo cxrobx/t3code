@@ -26,6 +26,7 @@ import {
 import { createIncomingSharePayloadReader } from "./incoming-share-native";
 import { IncomingShareInbox } from "./incoming-share-inbox";
 import { persistComposerAttachmentFile } from "../../lib/composerImages";
+import { presentForkShare } from "../../fork/shareSession";
 import { subscribeAppActive } from "../../lib/appState";
 import { coalescedRun } from "../../lib/coalescedRun";
 import { rootNavigationRef } from "../../lib/rootNavigation";
@@ -322,6 +323,7 @@ export function presentPendingIncomingShare(): void {
   });
   presentation = transition.state;
   if (!transition.shareIdToPresent) return;
+  if (presentForkShare(snapshot.drafts[0], consumeShare)) return;
   rootNavigationRef.dispatch(
     selectWorkspaceDetail({
       name: "Thread",

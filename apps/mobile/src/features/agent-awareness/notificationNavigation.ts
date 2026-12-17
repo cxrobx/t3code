@@ -1,5 +1,6 @@
 import * as Notifications from "expo-notifications";
 
+import { interceptForkNotificationResponse } from "../../fork/notificationAnswer";
 import { whenRootNavigationReady } from "../../lib/rootNavigation";
 import { consumeAndroidLaunchIntent } from "../../native/androidLaunchIntent";
 import { setAndroidThreadOnScreen } from "./androidNotifications";
@@ -29,6 +30,7 @@ export function installAgentNotificationNavigation(navigate: (href: string) => v
   });
 
   const handleResponse = (response: Notifications.NotificationResponse): void => {
+    if (interceptForkNotificationResponse(response)) return;
     routeAgentNotificationResponseOnce({ handledResponseIds, response, navigate });
   };
   const subscription = Notifications.addNotificationResponseReceivedListener(handleResponse);

@@ -8071,7 +8071,13 @@
   "82aeb2358dc16045": ["Aguardando ", ["groups"]],
   "1bd9dfcadea4c554": ["Executando ", ["groups"]],
   "5caab9cd43475707": ["Aguardando você · ", ["kind"]],
-  "ece450a743ee54dc": ["Aguardando você · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "Aguardando você · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "Precisa de você",
   "94d9357656f20c22": ["Aguardando você · ", ["tasks"]],
   "d0a56145cb89b208": "Aguardando um subagente",
@@ -10544,6 +10550,19 @@
   "8bac05ba4a2e72e0": ["Não foi possível migrar o catálogo local de conexões: ", ["cause"]],
   "fae7a198c6fa085d": ["Não foi possível carregar a identidade do dispositivo móvel: ", ["cause"]],
   "4a7775ae5fe46d1b": ["Ambientes ", ["feature"], " só estão disponíveis no app desktop."],
+  "36c7a1f2adb23cbb": "Send to CX Code",
+  "2336aeedb9bb9c14": "Note",
+  "2b32ca48c990923c": "Add a note (optional)",
+  "3da6d889f1c277f6": "Pick when it is sent",
+  "e7962f7d6be47dfd": "Choosing a project…",
+  "b40212b2db4a66fa": ["Suggested: ", ["reason"]],
+  "cef6f511fbf9a58d": "The suggestion did not load. You can still send, or pick a project.",
+  "ac2f768b299db5fa": "You can send now and it goes to the best match.",
+  "89d98dbc09a3a507": "Show fewer projects",
+  "84322ae4c811599d": "Another project",
+  "6f7fef45208ff82b": "Find a thread",
+  "8d6556a8dbd3058f": "Or add to a thread",
+  "79c729d193b7f536": "Edit as a draft instead",
   "8517e3e4bca375b4": "O acesso às notificações foi concedido, mas não foi possível alcançar a ponte de notificações no Mac mini. As notificações começarão quando ela estiver disponível.",
   "2cf249b56ab4041e": "Abra os Ajustes do sistema para desativar as notificações deste app.",
   "fe578b3b51ba8f49": "Sua escolha foi salva, mas não foi possível alcançar a ponte de notificações no Mac mini. Ela será aplicada na próxima vez que você abrir o app.",
@@ -10586,6 +10605,13 @@
   "578c5e17788600b9": "Reverter arquivos também",
   "50929c5aabf537e6": "Reverter e manter as alterações",
   "6e597eeb80483dda": "Editar a partir daqui",
+  "9a726dafca1759f6": "Reply",
+  "2809aeaf6482b9b8": "Your answer",
+  "e6e0565e0ba6b471": ["Option ", ["_gt_1"]],
+  "77c66060c64338f3": "Your answer was not sent",
+  "73694393eb20f127": "Open the thread to answer.",
+  "fbdc35e6781bf3a9": "No answer from the Mac mini. Check your threads before sending this again.",
+  "9b37c8ebf052ec2d": "Could not reach the Mac mini. Check Tailscale, then try again.",
   "fd9d2ae3840573a0": "Salvar e compartilhar arquivos não está disponível neste dispositivo.",
   "5190febb53736f24": "Não foi possível abrir o menu de compartilhamento. Tente novamente.",
   "b90994319a7ac242": "Nenhum app neste dispositivo consegue exibir este formato. Salve ou compartilhe para abri-lo em outro lugar.",
@@ -12910,6 +12936,18 @@
   "fb66d39aaa1fec32": ["Abrir chat paralelo ", ["title"], ", precisa de aprovação"],
   "3ed6c4abd72e6b31": ["Abrir chat paralelo ", ["title"], ", precisa de resposta"],
   "0393de22f4c75ab3": "Chats paralelos",
+  "0a7bdc287a94557a": "Make it sound like me",
+  "0cf8e668872c75e8": "It kept your wording.",
+  "0b1315e1411e418c": "It is rewriting something else. Try again in a moment.",
+  "0039dea5b81ecfc0": "Could not reach Voice Rewrite. Check Tailscale, then try again.",
+  "c3a96296fce1bf9e": "Drafts in this reply",
+  "9af41779502534ed": "Text",
+  "f9e428e31276a07a": "DM",
+  "0f5b427987aa98b9": "Draft",
+  "5a30b7a75615f99d": "Voice Rewrite takes up to 1,200 characters.",
+  "d951ede18d88ab8c": "Rewrite",
+  "59bdb94e8c9bf190": "Rewrite again",
+  "b48437bc3633ce32": "Go back to the earlier version",
   "7f2677966de2725a": ["Workflow ", ["label"], ", ", ["status"]],
   "f59949f88261d67a": "Recolhe o workflow",
   "b176915355b94aa1": "Abre a fase atual",
@@ -13666,7 +13704,14 @@
   "9f93cd2411723c4a": "Toque e segure uma thread. Escolha “Mais” → “Adicionar ao grupo” ou, se já estiver em um grupo, “Mais” → “Grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
   "3842b7c563d94e76": "Toque e segure uma thread. Em “Mais” e depois “Organizar”, se aparecer, escolha “Adicionar ao grupo” ou “Mover para o grupo”. Forks e threads iniciadas pelo agente entram automaticamente. Os subagentes ficam separados.",
   "47cd1f3aafc890ef": [
-    ["count", "plural", { "one": [["shown"], " thread"], "other": [["shown"], " threads"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " thread"],
+        "other": [["shown"], " threads"]
+      }
+    ]
   ],
   "5ca008b1629ffacb": ["Pull requests: ", ["count"]],
   "3e9a8eef15d24479": "Mostra as threads do grupo.",
