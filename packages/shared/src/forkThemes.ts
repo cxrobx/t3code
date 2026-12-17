@@ -80,7 +80,9 @@ export const CX_VAULT_THEME: ThemeDefinition = {
       toolbarControlForeground: "#c4c5b5",
       toolbarControlHover: "#2e2e2e",
       surface: "#202020",
-      surfaceRaised: "#232323",
+      // #232323 on the desktop theme, which is also muted here: mobile draws grouped lists (question
+      // choices) in muted on raised cards, so the group vanished. A shade darker lets it show.
+      surfaceRaised: "#1d1d1d",
       surfaceOverlay: "#202020",
       text: "#c4c5b5",
       textMuted: "#9a9b8c",
