@@ -10582,11 +10582,42 @@
   "8bac05ba4a2e72e0": ["Der lokale Verbindungskatalog konnte nicht migriert werden: ", ["cause"]],
   "fae7a198c6fa085d": ["Die Identität des Mobilgeräts konnte nicht geladen werden: ", ["cause"]],
   "4a7775ae5fe46d1b": [["feature"], "-Umgebungen sind nur in der Desktop-App verfügbar."],
+  "c7b7ceb884664b8e": "Diese Nachricht hat einen Anhang, der nicht wiederhergestellt werden kann.",
+  "0b183e0210f2132e": ["Anhang konnte nicht wiederhergestellt werden: ", ["name"]],
+  "7b4c5b2f6a7cacd3": "Der Thread hat sich geändert. Wähle eine Nachricht, um erneut zurückzuspulen.",
+  "b4166372ce095fd6": "Zeitüberschreitung beim Warten auf das Zurückspulen des Threads.",
+  "980cff31e6185c9d": "Schaffe im Eingabefeld Platz für die Anhänge dieser Nachricht, bevor du zurückspulst.",
+  "102105bfd68eab6e": "Einige Repositorys wurden nicht zurückgespult",
+  "e93f78005207c7b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["repositories"],
+          " hatte keinen Snapshot von vor diesen Runden und behält daher die Änderungen. Prüfe dort die nicht committeten Änderungen."
+        ],
+        "other": [
+          ["repositories"],
+          " hatten keinen Snapshot von vor diesen Runden und behalten daher die Änderungen. Prüfe dort die nicht committeten Änderungen."
+        ]
+      }
+    ]
+  ],
+  "6e8d03df5bcb2e88": "Bearbeiten ab hier nicht möglich",
   "8d312dd412580772": "Verbinde dich erneut mit dieser Umgebung und versuche es noch einmal.",
   "5cc512fd5cc02f57": "Die lokale Datei ist nicht verfügbar.",
   "42c2b330d1501e1d": "Der Anhang ist nicht verfügbar.",
   "155b5572ac312150": "Datei konnte nicht geteilt werden",
   "6c987c36a20ce867": "Bitte versuche es erneut.",
+  "4ef421a2c55d998b": "Stoppe zuerst den Agenten",
+  "16b6b07e092b95cc": "Sobald der Agent stoppt, kannst du ab hier bearbeiten.",
+  "610f839389fc092f": "Ab hier bearbeiten?",
+  "cae1d30d40d61065": "Chat auf den Stand vor dieser Nachricht zurückspulen. Dein Prompt und deine Anhänge kehren ins Eingabefeld zurück. „Auch Dateien zurücksetzen“ macht auch deine eigenen Änderungen rückgängig.",
+  "cfc772bdf88d9238": "Chat auf den Stand vor dieser Nachricht zurückspulen. Dein Prompt und deine Anhänge kehren ins Eingabefeld zurück.",
+  "578c5e17788600b9": "Auch Dateien zurücksetzen",
+  "50929c5aabf537e6": "Zurücksetzen und Änderungen behalten",
+  "6e597eeb80483dda": "Ab hier bearbeiten",
   "fd9d2ae3840573a0": "Speichern und Teilen von Dateien ist auf diesem Gerät nicht verfügbar.",
   "5190febb53736f24": "Das Teilen-Menü konnte nicht geöffnet werden. Versuch es erneut.",
   "b90994319a7ac242": "Keine App auf diesem Gerät kann dieses Format anzeigen. Speichere oder teile es, um es anderswo zu öffnen.",

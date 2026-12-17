@@ -10544,11 +10544,42 @@
   "8bac05ba4a2e72e0": ["Não foi possível migrar o catálogo local de conexões: ", ["cause"]],
   "fae7a198c6fa085d": ["Não foi possível carregar a identidade do dispositivo móvel: ", ["cause"]],
   "4a7775ae5fe46d1b": ["Ambientes ", ["feature"], " só estão disponíveis no app desktop."],
+  "c7b7ceb884664b8e": "Esta mensagem tem um anexo que não pode ser restaurado.",
+  "0b183e0210f2132e": ["Não foi possível restaurar o anexo: ", ["name"]],
+  "7b4c5b2f6a7cacd3": "A thread mudou. Selecione uma mensagem para voltar novamente.",
+  "b4166372ce095fd6": "Tempo esgotado ao aguardar a thread voltar.",
+  "980cff31e6185c9d": "Abra espaço para os anexos desta mensagem no editor de mensagens antes de voltar.",
+  "102105bfd68eab6e": "Alguns repositórios não foram revertidos",
+  "e93f78005207c7b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["repositories"],
+          " não tinha snapshot de antes destes turnos, então mantém as alterações. Verifique as alterações sem commit lá."
+        ],
+        "other": [
+          ["repositories"],
+          " não tinham snapshot de antes destes turnos, então mantêm as alterações. Verifique as alterações sem commit lá."
+        ]
+      }
+    ]
+  ],
+  "6e8d03df5bcb2e88": "Não foi possível editar a partir daqui",
   "8d312dd412580772": "Reconecte-se a este ambiente e tente novamente.",
   "5cc512fd5cc02f57": "O arquivo local não está disponível.",
   "42c2b330d1501e1d": "O anexo não está disponível.",
   "155b5572ac312150": "Não foi possível compartilhar o arquivo",
   "6c987c36a20ce867": "Tente novamente.",
+  "4ef421a2c55d998b": "Pare o agente primeiro",
+  "16b6b07e092b95cc": "Você poderá editar a partir daqui quando o agente parar.",
+  "610f839389fc092f": "Editar a partir daqui?",
+  "cae1d30d40d61065": "Volta o chat para antes desta mensagem. Seu prompt e seus anexos voltam para o editor de mensagens. “Reverter arquivos também” desfaz também suas próprias edições.",
+  "cfc772bdf88d9238": "Volta o chat para antes desta mensagem. Seu prompt e seus anexos voltam para o editor de mensagens.",
+  "578c5e17788600b9": "Reverter arquivos também",
+  "50929c5aabf537e6": "Reverter e manter as alterações",
+  "6e597eeb80483dda": "Editar a partir daqui",
   "fd9d2ae3840573a0": "Salvar e compartilhar arquivos não está disponível neste dispositivo.",
   "5190febb53736f24": "Não foi possível abrir o menu de compartilhamento. Tente novamente.",
   "b90994319a7ac242": "Nenhum app neste dispositivo consegue exibir este formato. Salve ou compartilhe para abri-lo em outro lugar.",

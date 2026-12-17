@@ -10554,11 +10554,42 @@
     ["feature"],
     " solo están disponibles en la app de escritorio."
   ],
+  "c7b7ceb884664b8e": "Este mensaje tiene un adjunto que no se puede restaurar.",
+  "0b183e0210f2132e": ["No se pudo restaurar el adjunto: ", ["name"]],
+  "7b4c5b2f6a7cacd3": "El hilo ha cambiado. Selecciona un mensaje para volver atrás de nuevo.",
+  "b4166372ce095fd6": "Se agotó el tiempo de espera para volver atrás en el hilo.",
+  "980cff31e6185c9d": "Haz sitio en el cuadro de mensaje para los adjuntos de este mensaje antes de volver atrás.",
+  "102105bfd68eab6e": "Algunos repositorios no se revirtieron",
+  "e93f78005207c7b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["repositories"],
+          " no tenía ninguna instantánea anterior a estos turnos, así que conserva los cambios. Revisa allí los cambios sin commit."
+        ],
+        "other": [
+          ["repositories"],
+          " no tenían ninguna instantánea anterior a estos turnos, así que conservan los cambios. Revisa allí los cambios sin commit."
+        ]
+      }
+    ]
+  ],
+  "6e8d03df5bcb2e88": "No se pudo editar desde aquí",
   "8d312dd412580772": "Vuelve a conectarte a este entorno e inténtalo de nuevo.",
   "5cc512fd5cc02f57": "El archivo local no está disponible.",
   "42c2b330d1501e1d": "El adjunto no está disponible.",
   "155b5572ac312150": "No se pudo compartir el archivo",
   "6c987c36a20ce867": "Vuelve a intentarlo.",
+  "4ef421a2c55d998b": "Detén primero el agente",
+  "16b6b07e092b95cc": "Podrás editar desde aquí cuando el agente se detenga.",
+  "610f839389fc092f": "¿Editar desde aquí?",
+  "cae1d30d40d61065": "Vuelve atrás en el chat hasta antes de este mensaje. Tu prompt y tus adjuntos vuelven al cuadro de mensaje. «Revertir también los archivos» también deshace tus propias ediciones.",
+  "cfc772bdf88d9238": "Vuelve atrás en el chat hasta antes de este mensaje. Tu prompt y tus adjuntos vuelven al cuadro de mensaje.",
+  "578c5e17788600b9": "Revertir también los archivos",
+  "50929c5aabf537e6": "Revertir y conservar los cambios",
+  "6e597eeb80483dda": "Editar desde aquí",
   "fd9d2ae3840573a0": "Guardar y compartir archivos no está disponible en este dispositivo.",
   "5190febb53736f24": "No se pudo abrir la hoja para compartir. Inténtalo de nuevo.",
   "b90994319a7ac242": "Ninguna app de este dispositivo puede mostrar este formato. Guárdalo o compártelo para abrirlo en otro sitio.",

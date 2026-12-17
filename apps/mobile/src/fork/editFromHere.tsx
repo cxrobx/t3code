@@ -1,0 +1,436 @@
+import { useAtomValue } from "@effect/atom-react";
+import { errorDisplayMessage, translatableError } from "@t3tools/client-runtime/errors";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
+import { rewindFileRestore } from "@t3tools/client-runtime/state/thread-repositories";
+import {
+  AuthOrchestrationOperateScope,
+  type ChatAttachment,
+  CommandId,
+  type ComposerContextRecord,
+  ComposerContextId,
+  EnvironmentId,
+  type MessageId,
+  type OrchestrationMessageContext,
+  PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+  type ScopedThreadRef,
+  ThreadId,
+} from "@t3tools/contracts";
+import * as Haptics from "expo-haptics";
+import * as Option from "effect/Option";
+import { Atom } from "effect/reactivity";
+import { getMessages, msg, part, plural, useGT, useMessages } from "gt-react-native";
+import { type RefObject, useEffect, useState } from "react";
+import { Alert, type ColorValue, Pressable } from "react-native";
+
+import { SymbolView } from "../components/ui/AppSymbol";
+import * as Dialog from "../components/ui/Dialog";
+import { importAttachment } from "../lib/composerContextClipboard";
+import { reidentifyComposerContext } from "../lib/composerContext";
+import {
+  type DraftComposerAttachment,
+  removePersistedComposerAttachmentFile,
+} from "../lib/composerImages";
+import { scopedThreadKey } from "../lib/scopedEntities";
+import { uuidv4 } from "../lib/uuid";
+import { appAtomRegistry } from "../state/atom-registry";
+import { serverEnvironment } from "../state/server";
+import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
+import { environmentThreadDetails, threadEnvironment } from "../state/threads";
+import { useAtomCommand } from "../state/use-atom-command";
+import {
+  flushComposerDrafts,
+  getComposerDraftSnapshot,
+  mergeComposerDraftContent,
+  waitForComposerDraftsLoaded,
+} from "../state/use-composer-drafts";
+import {
+  deriveForkRewindState,
+  EMPTY_FORK_REWIND_STATE,
+  type ForkRewindMessage,
+  forkRecalledPromptText,
+  forkRewindTargetForMessage,
+  forkSupportsConversationRollback,
+  sameForkRewindState,
+} from "./editFromHereModel";
+
+// CX fork: web's "Edit from here" on mobile. A pencil on a sent user message rewinds the thread
+// to before it (optionally reverting files) and puts its text and attachments back in the
+// composer. Like web, it is offered only once the run is stopped or finished.
+
+const rewindStateFamily = Atom.family((key: string) => {
+  const [environmentId = "", threadId = ""] = key.split("\u0000");
+  const ref = scopeThreadRef(EnvironmentId.make(environmentId), ThreadId.make(threadId));
+  let previous = EMPTY_FORK_REWIND_STATE;
+  return Atom.make((get) => {
+    const projection = get(environmentThreadDetails.quietThreadAtom(ref))?.projection ?? null;
+    const providers = get(serverEnvironment.configValueAtom(ref.environmentId))?.providers ?? [];
+    const next = deriveForkRewindState(
+      projection,
+      projection !== null && forkSupportsConversationRollback(projection, providers),
+    );
+    if (!sameForkRewindState(previous, next)) previous = next;
+    return previous;
+  }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`cx-fork-rewind-state:${key}`));
+});
+
+let rewindingThreads: ReadonlySet<string> = new Set();
+const rewindingListeners = new Set<() => void>();
+function setRewinding(threadKey: string, rewinding: boolean) {
+  const next = new Set(rewindingThreads);
+  if (rewinding) next.add(threadKey);
+  else next.delete(threadKey);
+  rewindingThreads = next;
+  for (const listener of rewindingListeners) listener();
+}
+
+const focusListeners = new Map<string, Set<() => void>>();
+
+/** Focuses the thread's composer after an edit puts a message back in it. */
+export function useForkComposerFocusRequests(
+  threadKey: string,
+  editorRef: RefObject<{ focus: () => void } | null>,
+) {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to focus requests from the fork's edit flow, outside React
+  useEffect(() => {
+    const listener = () => requestAnimationFrame(() => editorRef.current?.focus());
+    const listeners = focusListeners.get(threadKey) ?? new Set();
+    listeners.add(listener);
+    focusListeners.set(threadKey, listeners);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size === 0) focusListeners.delete(threadKey);
+    };
+  }, [threadKey, editorRef]);
+}
+
+export interface ForkEditableMessage extends ForkRewindMessage {
+  readonly id: MessageId;
+  readonly text: string;
+  readonly context?: OrchestrationMessageContext | undefined;
+  readonly attachments: ReadonlyArray<ChatAttachment>;
+}
+
+function attachmentRecord(
+  attachment: ChatAttachment,
+  context: OrchestrationMessageContext | undefined,
+): Extract<ComposerContextRecord, { attachmentId: string }> | null {
+  if (attachment.type !== "image" && attachment.type !== "file") return null;
+  const chip = context?.records.find(
+    (record): record is Extract<ComposerContextRecord, { attachmentId: string }> =>
+      "attachmentId" in record && record.attachmentId === attachment.id,
+  );
+  if (chip) return chip;
+  const binding = {
+    version: 1 as const,
+    contextId: ComposerContextId.make(uuidv4()),
+    label: attachment.name,
+    attachmentId: attachment.id,
+    name: attachment.name,
+    mimeType: attachment.mimeType,
+    sizeBytes: attachment.sizeBytes,
+  };
+  if (attachment.type === "file") return { ...binding, kind: "file" };
+  return { ...binding, kind: "image" };
+}
+
+/** Copies the message's files to the device before the rewind, which may discard them. */
+async function restoreMessageAttachments(
+  environmentId: EnvironmentId,
+  message: ForkEditableMessage,
+  signal: AbortSignal,
+) {
+  const m = await getMessages();
+  const restored: DraftComposerAttachment[] = [];
+  const idByAttachment = new Map<string, string>();
+  try {
+    for (const attachment of message.attachments) {
+      const record = attachmentRecord(attachment, message.context);
+      if (record === null) {
+        throw new Error(m(msg("This message has an attachment that cannot be restored.")));
+      }
+      let file: DraftComposerAttachment;
+      try {
+        file = await importAttachment(record, environmentId, signal);
+      } catch {
+        throw new Error(m(msg`Could not restore attachment: ${{ name: attachment.name }}`));
+      }
+      restored.push(file);
+      idByAttachment.set(attachment.id, file.id);
+    }
+  } catch (error) {
+    await discardAttachments(restored);
+    throw error;
+  }
+  return { attachments: restored, idByAttachment };
+}
+
+function discardAttachments(attachments: ReadonlyArray<DraftComposerAttachment>) {
+  return Promise.all(
+    attachments.map((attachment) =>
+      attachment.fileUri
+        ? removePersistedComposerAttachmentFile(attachment.fileUri)
+        : Promise.resolve(),
+    ),
+  );
+}
+
+/** Port of web's waitForRevertedMessage: resolves once the rewind lands in the projection. */
+async function waitForRewind(
+  threadRef: ScopedThreadRef,
+  turnCount: number,
+  requestId: CommandId,
+  revert: () => Promise<void>,
+  timeoutMs = 120_000,
+): Promise<ReadonlyArray<string>> {
+  const threadAtom = environmentThreadDetails.stateAtom(threadRef);
+  const readProjection = () => Option.getOrNull(appAtomRegistry.get(threadAtom).data);
+  const initial = readProjection();
+  const providerThreadId = initial?.thread.activeProviderThreadId;
+  const initialProviderThread = initial?.providerThreads.find(
+    (providerThread) => providerThread.id === providerThreadId,
+  );
+  const initialProviderThreadIds = new Set(initial?.providerThreads.map((thread) => thread.id));
+  const witness = initial?.runs.reduce<(typeof initial.runs)[number] | undefined>((latest, run) => {
+    if (
+      run.ordinal <= turnCount ||
+      (run.status !== "completed" &&
+        run.status !== "interrupted" &&
+        run.status !== "failed" &&
+        run.status !== "cancelled")
+    )
+      return latest;
+    return latest === undefined || run.ordinal > latest.ordinal ? run : latest;
+  }, undefined);
+  if (witness === undefined) {
+    throw new Error(
+      (await getMessages())(msg("The thread has changed. Select a message to rewind again.")),
+    );
+  }
+  return new Promise<ReadonlyArray<string>>((resolve, reject) => {
+    let settled = false;
+    let accepted = false;
+    let unsubscribe = () => {};
+    let timeout: ReturnType<typeof globalThis.setTimeout> | undefined;
+    const finish = (error?: unknown) => {
+      if (settled) return;
+      settled = true;
+      if (timeout !== undefined) globalThis.clearTimeout(timeout);
+      unsubscribe();
+      if (error !== undefined) return reject(error);
+      const unrestored = readProjection()?.thread.rollbackUnrestored;
+      resolve(unrestored?.requestId === requestId ? unrestored.repositories : []);
+    };
+    const inspect = () => {
+      const thread = readProjection();
+      if (!thread) return;
+      const failure = thread.thread.rollbackFailure;
+      if (failure?.requestId === requestId) {
+        finish(new Error(failure.message));
+        return;
+      }
+      if (
+        accepted &&
+        thread.providerThreads.some(
+          (providerThread) =>
+            (providerThread.id === providerThreadId ||
+              // Claude resets to a fresh root session when rewinding to thread start.
+              ((turnCount === 0 || initialProviderThread?.firstRunOrdinal === turnCount + 1) &&
+                providerThread.ownerNodeId === null &&
+                providerThread.appThreadId === initial?.thread.id &&
+                providerThread.providerInstanceId === initialProviderThread?.providerInstanceId &&
+                !initialProviderThreadIds.has(providerThread.id))) &&
+            providerThread.lastRunOrdinal === (turnCount === 0 ? null : turnCount),
+        ) &&
+        thread.runs.some((run) => run.id === witness.id && run.status === "rolled_back")
+      )
+        finish();
+    };
+    unsubscribe = appAtomRegistry.subscribe(threadAtom, inspect);
+    timeout = globalThis.setTimeout(() => {
+      finish(translatableError(msg("Timed out waiting for the thread to rewind.")));
+    }, timeoutMs);
+    Promise.resolve()
+      .then(revert)
+      .then(() => {
+        accepted = true;
+        inspect();
+      }, finish);
+  });
+}
+
+export function ForkEditFromHereButton(props: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly message: ForkEditableMessage;
+  readonly tintColor: ColorValue;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const threadKey = scopedThreadKey(props.environmentId, props.threadId);
+  const canOperate = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
+  const state = useAtomValue(rewindStateFamily(`${props.environmentId}\u0000${props.threadId}`));
+  const revertCheckpoint = useAtomCommand(threadEnvironment.revertCheckpoint, {
+    label: "edit from here",
+    reportFailure: false,
+  });
+  const [rewinding, setRewindingState] = useState(() => rewindingThreads.has(threadKey));
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors the module-level set of threads mid-rewind, which lives outside React
+  useEffect(() => {
+    const listener = () => setRewindingState(rewindingThreads.has(threadKey));
+    rewindingListeners.add(listener);
+    listener();
+    return () => {
+      rewindingListeners.delete(listener);
+    };
+  }, [threadKey]);
+
+  const turnCount = forkRewindTargetForMessage(state, props.message);
+  if (!canOperate || turnCount === null) return null;
+  const disabled = state.working || rewinding;
+
+  const run = async (restoreFiles: boolean) => {
+    const { environmentId, threadId, message } = props;
+    if (
+      rewindingThreads.has(threadKey) ||
+      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)
+    )
+      return;
+    const threadRef = scopeThreadRef(environmentId, threadId);
+    setRewinding(threadKey, true);
+    let restored: Awaited<ReturnType<typeof restoreMessageAttachments>> | null = null;
+    try {
+      await waitForComposerDraftsLoaded();
+      if (
+        getComposerDraftSnapshot(threadKey).attachments.length + message.attachments.length >
+        PROVIDER_SEND_TURN_MAX_ATTACHMENTS
+      ) {
+        throw new Error(
+          m(msg("Make room for this message's attachments in the composer before rewinding.")),
+        );
+      }
+      restored = await restoreMessageAttachments(
+        environmentId,
+        message,
+        new AbortController().signal,
+      );
+      const projection = Option.getOrNull(
+        appAtomRegistry.get(environmentThreadDetails.stateAtom(threadRef)).data,
+      );
+      const checkpoint = findRevertCheckpoint(projection, turnCount);
+      const commandId = CommandId.make(uuidv4());
+      const unrestored = await waitForRewind(threadRef, turnCount, commandId, async () => {
+        const result = await revertCheckpoint({
+          environmentId,
+          input: {
+            commandId,
+            threadId,
+            turnCount,
+            restoreFiles,
+            ...(checkpoint === undefined
+              ? {}
+              : { checkpointId: checkpoint.id, scopeId: checkpoint.scopeId }),
+          },
+        });
+        if (result._tag === "Failure") throw squashAtomCommandFailure(result);
+      });
+      const idByAttachment = restored.idByAttachment;
+      const records = (message.context?.records ?? []).map((record) => {
+        const fileId =
+          "attachmentId" in record ? idByAttachment.get(record.attachmentId) : undefined;
+        return fileId === undefined ? record : { ...record, attachmentId: fileId };
+      });
+      const recalled = reidentifyComposerContext(
+        forkRecalledPromptText(message.text),
+        records,
+        uuidv4,
+      );
+      await mergeComposerDraftContent(threadKey, {
+        text: recalled.text,
+        ...(recalled.context.records.length > 0 ? { context: recalled.context } : {}),
+        attachments: restored.attachments,
+        // Marks the merge as an import, so restored files that had no chip get one.
+        sourceShareId: `cx-edit-from-here:${commandId}`,
+      });
+      restored = null;
+      await flushComposerDrafts();
+      for (const listener of focusListeners.get(threadKey) ?? []) listener();
+      if (unrestored.length > 0) {
+        Dialog.alert(
+          m(msg("Some repositories were not rewound")),
+          m(
+            msg`${plural(
+              { count: unrestored.length },
+              {
+                one: part`${{ repositories: unrestored.join(", ") }} had no snapshot from before these turns, so it keeps the changes. Check the uncommitted changes there.`,
+                other: part`${{ repositories: unrestored.join(", ") }} had no snapshot from before these turns, so they keep the changes. Check the uncommitted changes there.`,
+              },
+            )}`,
+          ),
+        );
+      }
+    } catch (error) {
+      if (restored !== null) await discardAttachments(restored.attachments);
+      Dialog.alert(
+        m(msg("Could not edit from here")),
+        errorDisplayMessage(error, m) ?? m(msg("Please try again.")),
+      );
+    } finally {
+      setRewinding(threadKey, false);
+    }
+  };
+
+  const onPress = () => {
+    if (state.working) {
+      Dialog.alert(gt`Stop the agent first`, gt`You can edit from here once the agent stops.`);
+      return;
+    }
+    void Haptics.selectionAsync();
+    const projection = appAtomRegistry.get(
+      environmentThreadDetails.quietThreadAtom(scopeThreadRef(props.environmentId, props.threadId)),
+    )?.projection;
+    const canRestoreFiles =
+      projection != null &&
+      projection.thread.worktreePath !== null &&
+      rewindFileRestore({
+        projection,
+        checkpoint: findRevertCheckpoint(projection, turnCount),
+        taskFolder: undefined,
+      }) === "files";
+    Alert.alert(
+      gt`Edit from here?`,
+      canRestoreFiles
+        ? gt`Rewind chat to before this message. Your prompt and attachments return to the composer. “Revert files too” also undoes your own edits.`
+        : gt`Rewind chat to before this message. Your prompt and attachments return to the composer.`,
+      [
+        { text: gt`Cancel`, style: "cancel" },
+        ...(canRestoreFiles
+          ? [
+              {
+                text: gt`Revert files too`,
+                style: "destructive" as const,
+                onPress: () => void run(true),
+              },
+            ]
+          : []),
+        { text: gt`Revert and keep changes`, onPress: () => void run(false) },
+      ],
+    );
+  };
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={gt`Edit from here`}
+      accessibilityState={{ disabled }}
+      hitSlop={8}
+      className="size-7 items-center justify-center"
+      style={disabled ? { opacity: 0.4 } : undefined}
+      disabled={rewinding}
+      onPress={onPress}
+    >
+      <SymbolView name="pencil" size={14} tintColor={props.tintColor} />
+    </Pressable>
+  );
+}

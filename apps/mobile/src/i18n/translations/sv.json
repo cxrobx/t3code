@@ -10469,11 +10469,42 @@
   "8bac05ba4a2e72e0": ["Kunde inte migrera den lokala anslutningskatalogen: ", ["cause"]],
   "fae7a198c6fa085d": ["Kunde inte läsa in den mobila enhetsidentiteten: ", ["cause"]],
   "4a7775ae5fe46d1b": [["feature"], "-miljöer är bara tillgängliga i skrivbordsappen."],
+  "c7b7ceb884664b8e": "Det här meddelandet har en bilaga som inte kan återställas.",
+  "0b183e0210f2132e": ["Kunde inte återställa bilagan: ", ["name"]],
+  "7b4c5b2f6a7cacd3": "Tråden har ändrats. Välj ett meddelande för att spola tillbaka igen.",
+  "b4166372ce095fd6": "Tidsgränsen nåddes i väntan på att tråden skulle spolas tillbaka.",
+  "980cff31e6185c9d": "Gör plats för meddelandets bilagor i inmatningsfältet innan du spolar tillbaka.",
+  "102105bfd68eab6e": "Vissa repon spolades inte tillbaka",
+  "e93f78005207c7b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["repositories"],
+          " hade ingen ögonblicksbild från före de här omgångarna och behåller därför ändringarna. Kontrollera de ej committade ändringarna där."
+        ],
+        "other": [
+          ["repositories"],
+          " hade inga ögonblicksbilder från före de här omgångarna och behåller därför ändringarna. Kontrollera de ej committade ändringarna där."
+        ]
+      }
+    ]
+  ],
+  "6e8d03df5bcb2e88": "Kunde inte redigera härifrån",
   "8d312dd412580772": "Återanslut till den här miljön och försök igen.",
   "5cc512fd5cc02f57": "Den lokala filen är inte tillgänglig.",
   "42c2b330d1501e1d": "Bilagan är inte tillgänglig.",
   "155b5572ac312150": "Kunde inte dela filen",
   "6c987c36a20ce867": "Försök igen.",
+  "4ef421a2c55d998b": "Stoppa agenten först",
+  "16b6b07e092b95cc": "Du kan redigera härifrån när agenten har stoppat.",
+  "610f839389fc092f": "Redigera härifrån?",
+  "cae1d30d40d61065": "Spola tillbaka chatten till före det här meddelandet. Din prompt och dina bilagor kommer tillbaka till inmatningsfältet. ”Återställ även filer” ångrar också dina egna ändringar.",
+  "cfc772bdf88d9238": "Spola tillbaka chatten till före det här meddelandet. Din prompt och dina bilagor kommer tillbaka till inmatningsfältet.",
+  "578c5e17788600b9": "Återställ även filer",
+  "50929c5aabf537e6": "Återställ och behåll ändringar",
+  "6e597eeb80483dda": "Redigera härifrån",
   "fd9d2ae3840573a0": "Att spara och dela filer är inte tillgängligt på den här enheten.",
   "5190febb53736f24": "Kunde inte öppna delningsbladet. Försök igen.",
   "b90994319a7ac242": "Ingen app på den här enheten kan visa formatet. Spara eller dela det för att öppna det någon annanstans.",

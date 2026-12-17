@@ -11336,11 +11336,50 @@
   ],
   "fae7a198c6fa085d": ["Nie udało się wczytać tożsamości urządzenia mobilnego: ", ["cause"]],
   "4a7775ae5fe46d1b": ["Środowiska ", ["feature"], " są dostępne tylko w aplikacji desktopowej."],
+  "c7b7ceb884664b8e": "Ta wiadomość ma załącznik, którego nie można przywrócić.",
+  "0b183e0210f2132e": ["Nie udało się przywrócić załącznika: ", ["name"]],
+  "7b4c5b2f6a7cacd3": "Wątek się zmienił. Wybierz wiadomość, aby cofnąć ponownie.",
+  "b4166372ce095fd6": "Upłynął limit czasu oczekiwania na cofnięcie wątku.",
+  "980cff31e6185c9d": "Zrób miejsce w kompozytorze na załączniki tej wiadomości przed przewinięciem czatu.",
+  "102105bfd68eab6e": "Część repozytoriów nie została przewinięta",
+  "e93f78005207c7b9": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [
+          ["repositories"],
+          " nie miały migawki sprzed tych tur, więc zachowują zmiany. Sprawdź tam niezatwierdzone zmiany."
+        ],
+        "many": [
+          ["repositories"],
+          " nie miało migawki sprzed tych tur, więc zachowuje zmiany. Sprawdź tam niezatwierdzone zmiany."
+        ],
+        "one": [
+          ["repositories"],
+          " nie miało migawki sprzed tych tur, więc zachowuje zmiany. Sprawdź tam niezatwierdzone zmiany."
+        ],
+        "other": [
+          ["repositories"],
+          " nie miało migawki sprzed tych tur, więc zachowuje zmiany. Sprawdź tam niezatwierdzone zmiany."
+        ]
+      }
+    ]
+  ],
+  "6e8d03df5bcb2e88": "Nie udało się edytować od tego miejsca",
   "8d312dd412580772": "Połącz się ponownie z tym środowiskiem i spróbuj ponownie.",
   "5cc512fd5cc02f57": "Lokalny plik jest niedostępny.",
   "42c2b330d1501e1d": "Załącznik jest niedostępny.",
   "155b5572ac312150": "Nie udało się udostępnić pliku",
   "6c987c36a20ce867": "Spróbuj ponownie.",
+  "4ef421a2c55d998b": "Najpierw zatrzymaj agenta",
+  "16b6b07e092b95cc": "Gdy agent się zatrzyma, możesz edytować od tego miejsca.",
+  "610f839389fc092f": "Edytować od tego miejsca?",
+  "cae1d30d40d61065": "Przewiń czat do miejsca przed tą wiadomością. Twój prompt i załączniki wracają do kompozytora. Opcja “Przywróć też pliki” cofa również Twoje własne edycje.",
+  "cfc772bdf88d9238": "Przewiń czat do miejsca przed tą wiadomością. Twój prompt i załączniki wracają do kompozytora.",
+  "578c5e17788600b9": "Przywróć też pliki",
+  "50929c5aabf537e6": "Przywróć i zachowaj zmiany",
+  "6e597eeb80483dda": "Edytuj od tego miejsca",
   "fd9d2ae3840573a0": "Zapisywanie i udostępnianie plików jest niedostępne na tym urządzeniu.",
   "5190febb53736f24": "Nie udało się otworzyć arkusza udostępniania. Spróbuj ponownie.",
   "b90994319a7ac242": "Żadna aplikacja na tym urządzeniu nie potrafi wyświetlić tego formatu. Zapisz go lub udostępnij, aby otworzyć go gdzie indziej.",

@@ -10368,11 +10368,42 @@
   "8bac05ba4a2e72e0": ["Could not migrate the local connection catalog: ", ["cause"]],
   "fae7a198c6fa085d": ["Could not load the mobile device identity: ", ["cause"]],
   "4a7775ae5fe46d1b": [["feature"], " environments are only available in the desktop app."],
+  "c7b7ceb884664b8e": "This message has an attachment that cannot be restored.",
+  "0b183e0210f2132e": ["Could not restore attachment: ", ["name"]],
+  "7b4c5b2f6a7cacd3": "The thread has changed. Select a message to rewind again.",
+  "b4166372ce095fd6": "Timed out waiting for the thread to rewind.",
+  "980cff31e6185c9d": "Make room for this message's attachments in the composer before rewinding.",
+  "102105bfd68eab6e": "Some repositories were not rewound",
+  "e93f78005207c7b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["repositories"],
+          " had no snapshot from before these turns, so it keeps the changes. Check the uncommitted changes there."
+        ],
+        "other": [
+          ["repositories"],
+          " had no snapshot from before these turns, so they keep the changes. Check the uncommitted changes there."
+        ]
+      }
+    ]
+  ],
+  "6e8d03df5bcb2e88": "Could not edit from here",
   "8d312dd412580772": "Reconnect to this environment and try again.",
   "5cc512fd5cc02f57": "The local file is unavailable.",
   "42c2b330d1501e1d": "The attachment is unavailable.",
   "155b5572ac312150": "Could not share file",
   "6c987c36a20ce867": "Please try again.",
+  "4ef421a2c55d998b": "Stop the agent first",
+  "16b6b07e092b95cc": "You can edit from here once the agent stops.",
+  "610f839389fc092f": "Edit from here?",
+  "cae1d30d40d61065": "Rewind chat to before this message. Your prompt and attachments return to the composer. “Revert files too” also undoes your own edits.",
+  "cfc772bdf88d9238": "Rewind chat to before this message. Your prompt and attachments return to the composer.",
+  "578c5e17788600b9": "Revert files too",
+  "50929c5aabf537e6": "Revert and keep changes",
+  "6e597eeb80483dda": "Edit from here",
   "fd9d2ae3840573a0": "Saving and sharing files is unavailable on this device.",
   "5190febb53736f24": "Could not open the share sheet. Try again.",
   "b90994319a7ac242": "No app on this device can show this format. Save or share it to open it elsewhere.",

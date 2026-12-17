@@ -10599,11 +10599,42 @@
     ["feature"],
     " ne sont disponibles que dans l’app de bureau."
   ],
+  "c7b7ceb884664b8e": "Ce message contient une pièce jointe qui ne peut pas être restaurée.",
+  "0b183e0210f2132e": ["Impossible de restaurer la pièce jointe : ", ["name"]],
+  "7b4c5b2f6a7cacd3": "Le fil a changé. Sélectionnez un message pour revenir en arrière à nouveau.",
+  "b4166372ce095fd6": "Délai dépassé en attendant le retour en arrière du fil.",
+  "980cff31e6185c9d": "Faites de la place dans la zone de saisie pour les pièces jointes de ce message avant de revenir en arrière.",
+  "102105bfd68eab6e": "Certains dépôts n’ont pas été ramenés en arrière",
+  "e93f78005207c7b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["repositories"],
+          " n’avait aucun instantané antérieur à ces tours et conserve donc les modifications. Vérifiez-y les modifications non commitées."
+        ],
+        "other": [
+          ["repositories"],
+          " n’avaient aucun instantané antérieur à ces tours et conservent donc les modifications. Vérifiez-y les modifications non commitées."
+        ]
+      }
+    ]
+  ],
+  "6e8d03df5bcb2e88": "Impossible de modifier à partir d’ici",
   "8d312dd412580772": "Reconnectez-vous à cet environnement et réessayez.",
   "5cc512fd5cc02f57": "Le fichier local n’est pas disponible.",
   "42c2b330d1501e1d": "La pièce jointe est indisponible.",
   "155b5572ac312150": "Impossible de partager le fichier",
   "6c987c36a20ce867": "Veuillez réessayer.",
+  "4ef421a2c55d998b": "Arrêtez d’abord l’agent",
+  "16b6b07e092b95cc": "Vous pourrez modifier à partir d’ici une fois l’agent arrêté.",
+  "610f839389fc092f": "Modifier à partir d’ici ?",
+  "cae1d30d40d61065": "Ramène la discussion avant ce message. Votre prompt et vos pièces jointes reviennent dans la zone de saisie. « Annuler aussi les fichiers » annule également vos propres modifications.",
+  "cfc772bdf88d9238": "Ramène la discussion avant ce message. Votre prompt et vos pièces jointes reviennent dans la zone de saisie.",
+  "578c5e17788600b9": "Annuler aussi les fichiers",
+  "50929c5aabf537e6": "Revenir en arrière en gardant les modifications",
+  "6e597eeb80483dda": "Modifier à partir d’ici",
   "fd9d2ae3840573a0": "L’enregistrement et le partage de fichiers ne sont pas disponibles sur cet appareil.",
   "5190febb53736f24": "Impossible d’ouvrir la feuille de partage. Réessayez.",
   "b90994319a7ac242": "Aucune app de cet appareil ne peut afficher ce format. Enregistrez-le ou partagez-le pour l’ouvrir ailleurs.",
