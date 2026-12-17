@@ -20,7 +20,7 @@ import {
 import * as Haptics from "expo-haptics";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
-import { getMessages, msg, part, plural, useGT, useMessages } from "gt-react-native";
+import { getMessages, msg, part, plural, useGT } from "gt-react-native";
 import { type RefObject, useEffect, useState } from "react";
 import { Alert, type ColorValue, Pressable } from "react-native";
 
@@ -260,6 +260,111 @@ async function waitForRewind(
   });
 }
 
+type ForkRevertInput = {
+  readonly commandId: CommandId;
+  readonly threadId: ThreadId;
+  readonly turnCount: number;
+  readonly restoreFiles: boolean;
+  readonly checkpointId?: NonNullable<ReturnType<typeof findRevertCheckpoint>>["id"];
+  readonly scopeId?: NonNullable<ReturnType<typeof findRevertCheckpoint>>["scopeId"];
+};
+
+// Outside the component: React Compiler can't lower try/finally, and this runs from a handler.
+async function runEditFromHere(input: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly message: ForkEditableMessage;
+  readonly threadKey: string;
+  readonly turnCount: number;
+  readonly restoreFiles: boolean;
+  readonly revert: (revertInput: ForkRevertInput) => Promise<void>;
+}) {
+  const m = await getMessages();
+  const { environmentId, threadId, message, threadKey, turnCount, restoreFiles } = input;
+  if (
+    rewindingThreads.has(threadKey) ||
+    !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)
+  )
+    return;
+  const threadRef = scopeThreadRef(environmentId, threadId);
+  setRewinding(threadKey, true);
+  let restored: Awaited<ReturnType<typeof restoreMessageAttachments>> | null = null;
+  try {
+    await waitForComposerDraftsLoaded();
+    if (
+      getComposerDraftSnapshot(threadKey).attachments.length + message.attachments.length >
+      PROVIDER_SEND_TURN_MAX_ATTACHMENTS
+    ) {
+      throw new Error(
+        m(msg("Make room for this message's attachments in the composer before rewinding.")),
+      );
+    }
+    restored = await restoreMessageAttachments(
+      environmentId,
+      message,
+      new AbortController().signal,
+    );
+    const projection = Option.getOrNull(
+      appAtomRegistry.get(environmentThreadDetails.stateAtom(threadRef)).data,
+    );
+    const checkpoint = findRevertCheckpoint(projection, turnCount);
+    const commandId = CommandId.make(uuidv4());
+    const unrestored = await waitForRewind(threadRef, turnCount, commandId, () =>
+      input.revert({
+        commandId,
+        threadId,
+        turnCount,
+        restoreFiles,
+        ...(checkpoint === undefined
+          ? {}
+          : { checkpointId: checkpoint.id, scopeId: checkpoint.scopeId }),
+      }),
+    );
+    const idByAttachment = restored.idByAttachment;
+    const records = (message.context?.records ?? []).map((record) => {
+      const fileId = "attachmentId" in record ? idByAttachment.get(record.attachmentId) : undefined;
+      return fileId === undefined ? record : { ...record, attachmentId: fileId };
+    });
+    const recalled = reidentifyComposerContext(
+      forkRecalledPromptText(message.text),
+      records,
+      uuidv4,
+    );
+    await mergeComposerDraftContent(threadKey, {
+      text: recalled.text,
+      ...(recalled.context.records.length > 0 ? { context: recalled.context } : {}),
+      attachments: restored.attachments,
+      // Marks the merge as an import, so restored files that had no chip get one.
+      sourceShareId: `cx-edit-from-here:${commandId}`,
+    });
+    restored = null;
+    await flushComposerDrafts();
+    for (const listener of focusListeners.get(threadKey) ?? []) listener();
+    if (unrestored.length > 0) {
+      Dialog.alert(
+        m(msg("Some repositories were not rewound")),
+        m(
+          msg`${plural(
+            { count: unrestored.length },
+            {
+              one: part`${{ repositories: unrestored.join(", ") }} had no snapshot from before these turns, so it keeps the changes. Check the uncommitted changes there.`,
+              other: part`${{ repositories: unrestored.join(", ") }} had no snapshot from before these turns, so they keep the changes. Check the uncommitted changes there.`,
+            },
+          )}`,
+        ),
+      );
+    }
+  } catch (error) {
+    if (restored !== null) await discardAttachments(restored.attachments);
+    Dialog.alert(
+      m(msg("Could not edit from here")),
+      errorDisplayMessage(error, m) ?? m(msg("Please try again.")),
+    );
+  } finally {
+    setRewinding(threadKey, false);
+  }
+}
+
 export function ForkEditFromHereButton(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -267,7 +372,6 @@ export function ForkEditFromHereButton(props: {
   readonly tintColor: ColorValue;
 }) {
   const gt = useGT();
-  const m = useMessages();
   const threadKey = scopedThreadKey(props.environmentId, props.threadId);
   const canOperate = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
   const state = useAtomValue(rewindStateFamily(`${props.environmentId}\u0000${props.threadId}`));
@@ -290,96 +394,22 @@ export function ForkEditFromHereButton(props: {
   if (!canOperate || turnCount === null) return null;
   const disabled = state.working || rewinding;
 
-  const run = async (restoreFiles: boolean) => {
-    const { environmentId, threadId, message } = props;
-    if (
-      rewindingThreads.has(threadKey) ||
-      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)
-    )
-      return;
-    const threadRef = scopeThreadRef(environmentId, threadId);
-    setRewinding(threadKey, true);
-    let restored: Awaited<ReturnType<typeof restoreMessageAttachments>> | null = null;
-    try {
-      await waitForComposerDraftsLoaded();
-      if (
-        getComposerDraftSnapshot(threadKey).attachments.length + message.attachments.length >
-        PROVIDER_SEND_TURN_MAX_ATTACHMENTS
-      ) {
-        throw new Error(
-          m(msg("Make room for this message's attachments in the composer before rewinding.")),
-        );
-      }
-      restored = await restoreMessageAttachments(
-        environmentId,
-        message,
-        new AbortController().signal,
-      );
-      const projection = Option.getOrNull(
-        appAtomRegistry.get(environmentThreadDetails.stateAtom(threadRef)).data,
-      );
-      const checkpoint = findRevertCheckpoint(projection, turnCount);
-      const commandId = CommandId.make(uuidv4());
-      const unrestored = await waitForRewind(threadRef, turnCount, commandId, async () => {
+  const run = (restoreFiles: boolean) =>
+    runEditFromHere({
+      environmentId: props.environmentId,
+      threadId: props.threadId,
+      message: props.message,
+      threadKey,
+      turnCount,
+      restoreFiles,
+      revert: async (revertInput) => {
         const result = await revertCheckpoint({
-          environmentId,
-          input: {
-            commandId,
-            threadId,
-            turnCount,
-            restoreFiles,
-            ...(checkpoint === undefined
-              ? {}
-              : { checkpointId: checkpoint.id, scopeId: checkpoint.scopeId }),
-          },
+          environmentId: props.environmentId,
+          input: revertInput,
         });
         if (result._tag === "Failure") throw squashAtomCommandFailure(result);
-      });
-      const idByAttachment = restored.idByAttachment;
-      const records = (message.context?.records ?? []).map((record) => {
-        const fileId =
-          "attachmentId" in record ? idByAttachment.get(record.attachmentId) : undefined;
-        return fileId === undefined ? record : { ...record, attachmentId: fileId };
-      });
-      const recalled = reidentifyComposerContext(
-        forkRecalledPromptText(message.text),
-        records,
-        uuidv4,
-      );
-      await mergeComposerDraftContent(threadKey, {
-        text: recalled.text,
-        ...(recalled.context.records.length > 0 ? { context: recalled.context } : {}),
-        attachments: restored.attachments,
-        // Marks the merge as an import, so restored files that had no chip get one.
-        sourceShareId: `cx-edit-from-here:${commandId}`,
-      });
-      restored = null;
-      await flushComposerDrafts();
-      for (const listener of focusListeners.get(threadKey) ?? []) listener();
-      if (unrestored.length > 0) {
-        Dialog.alert(
-          m(msg("Some repositories were not rewound")),
-          m(
-            msg`${plural(
-              { count: unrestored.length },
-              {
-                one: part`${{ repositories: unrestored.join(", ") }} had no snapshot from before these turns, so it keeps the changes. Check the uncommitted changes there.`,
-                other: part`${{ repositories: unrestored.join(", ") }} had no snapshot from before these turns, so they keep the changes. Check the uncommitted changes there.`,
-              },
-            )}`,
-          ),
-        );
-      }
-    } catch (error) {
-      if (restored !== null) await discardAttachments(restored.attachments);
-      Dialog.alert(
-        m(msg("Could not edit from here")),
-        errorDisplayMessage(error, m) ?? m(msg("Please try again.")),
-      );
-    } finally {
-      setRewinding(threadKey, false);
-    }
-  };
+      },
+    });
 
   const onPress = () => {
     if (state.working) {
