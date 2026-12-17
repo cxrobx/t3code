@@ -20,3 +20,6 @@ apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx|if (forkP
 apps/mobile/src/features/settings/SettingsRouteScreen.tsx|...forkPushBridgeSettingsRows(gt`Notifications`),
 apps/mobile/src/widgets/AgentActivityWidget.tsx|: "Open CX Code to load agent activity";
 apps/mobile/src/widgets/AgentActivityWidget.tsx|summary || (accessory ? "CX Code" : "")
+apps/mobile/src/components/CompactBrandTitle.tsx|import { CXWordmark as T3Wordmark } from "../fork/CXWordmark";
+apps/mobile/src/components/BrandMark.tsx|source={FORK_BRAND_MARK_SOURCE}
+apps/mobile/src/components/BrandMark.tsx|{FORK_APP_NAME}
