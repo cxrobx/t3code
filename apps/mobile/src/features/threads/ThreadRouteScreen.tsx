@@ -162,6 +162,7 @@ import { useStartSideChat } from "./useStartSideChat";
 import { useThreadStatusAnnouncements } from "./useThreadStatusAnnouncements";
 import type { ThreadInspectorMode, ThreadInspectorTarget } from "./thread-inspector-navigation";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
+import { useForkSideChatsRow } from "../../fork/sideChatsRow";
 import {
   forgetWorkspaceThread,
   workspaceThreadReopening,
@@ -1540,6 +1541,8 @@ function ThreadRouteContent(
     setActivity(null);
   }
   const hideActivity = () => setActivity(null);
+  const forkSideChatsRow = useForkSideChatsRow(routeThreadIdentity);
+  const showAllSideChats = canShowSideChats && forkSideChatsRow.visible;
   const toggleActivity = (kind: "side-chats" | "background") =>
     setActivity((current) =>
       current?.kind === kind ? null : { thread: routeThreadIdentity, kind },
@@ -1561,8 +1564,8 @@ function ThreadRouteContent(
       id: "thread-side-chats",
       title: m(msg("Side chats")),
       icon: "bubble.left.and.bubble.right",
-      selected: activity?.kind === "side-chats",
-      onPress: () => toggleActivity("side-chats"),
+      selected: showAllSideChats,
+      onPress: forkSideChatsRow.toggle,
     });
   }
   if (canShowBackground) {
@@ -1643,8 +1646,8 @@ function ThreadRouteContent(
         canOperateThread={canOperateThread}
         selectedThread={selectedThreadWithDraftSettings ?? selectedThread}
         selectedThreadDetailRef={selectedThreadDetailRef}
-        sideChats={activity?.kind === "side-chats" ? sideChats : pendingSideChats}
-        onCloseSideChats={activity?.kind === "side-chats" ? hideActivity : undefined}
+        sideChats={showAllSideChats ? sideChats : pendingSideChats}
+        onCloseSideChats={showAllSideChats ? forkSideChatsRow.hide : undefined}
         onCloseBackground={activity?.kind === "background" ? hideActivity : undefined}
         onOpenAgentsInspector={props.inspectorPresentation ? undefined : handleOpenAgentsInspector}
         contentPresentation={contentPresentation}
