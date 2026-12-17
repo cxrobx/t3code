@@ -499,6 +499,14 @@ describe("push bridge end to end", () => {
       const cards = liveActivity.map((request) => request.body as Card);
       // The running thread ends the Duo's card; the wait starts one where iOS allows it.
       expect(cards.map((card) => card.aps.event)).toEqual(["end", "start"]);
+      // iOS can ignore an end with no content-state, leaving the card up; it also leaves at once.
+      expect(cards[0]?.aps).toMatchObject({
+        "dismissal-date": Math.floor((START + 2_000) / 1_000),
+      });
+      expect(JSON.parse(cards[0]!.aps["content-state"].props)).toMatchObject({
+        activeCount: 0,
+        activities: [],
+      });
       expect(liveActivity[1]?.headers[":path"]).toBe(`/3/device/${"d".repeat(64)}`);
       expect(liveActivity[1]?.headers["apns-topic"]).toBe("app.cxcode.push-type.liveactivity");
       expect(cards[1]?.aps).toMatchObject({

@@ -127,6 +127,23 @@ export function attentionAggregate(
   };
 }
 
+/**
+ * The card's last state when it ends. iOS can ignore an end push with no content-state, which
+ * left a "Done" card up after the thread was opened, so every end carries this.
+ */
+export function clearedCard(updatedAt: string): CardAggregate {
+  return {
+    ...sanitizeAgentActivityAggregateState({
+      title: "CX Code",
+      subtitle: "Nothing needs you",
+      activeCount: 0,
+      updatedAt,
+      activities: [],
+    }),
+    text: cardText(0, 0, 0),
+  };
+}
+
 /** Identifies each row's reason for being shown, so a dismissed card returns only for a new one. */
 export const attentionKeys = (aggregate: RelayAgentActivityAggregateState) =>
   aggregate.activities.map((row) => `${row.threadId}|${row.phase}|${row.updatedAt}`);

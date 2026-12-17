@@ -17,6 +17,7 @@ import type {
   ApnsLiveActivityAlert,
   ApnsNotificationPayload,
 } from "../../agentActivity/apnsDeliveryJobs.ts";
+import { clearedCard } from "./attention.ts";
 import type { RequestAlert } from "./request.ts";
 
 export interface ApnsSettings {
@@ -70,6 +71,12 @@ function startPayload(payload: unknown, input: { readonly alert: ApnsLiveActivit
       alert: input.alert ?? { title: "CX Code", body: "Needs you" },
     },
   };
+}
+
+/** An end with content, removed at once: the relay's default keeps an ended card up for minutes. */
+function endPayload(payload: unknown, nowEpochSeconds: number) {
+  const { aps, ...rest } = payload as Aps;
+  return { ...rest, aps: { ...aps, "dismissal-date": nowEpochSeconds } };
 }
 
 function withRequest<R extends { readonly payload: unknown }>(
@@ -215,7 +222,11 @@ export function makeApnsSender(settings: ApnsSettings): ApnsSender {
           };
           const request =
             input.event === "end"
-              ? apns.makeLiveActivityRequest({ ...base, event: "end", state: input.aggregate })
+              ? apns.makeLiveActivityRequest({
+                  ...base,
+                  event: "end",
+                  state: input.aggregate ?? clearedCard(base.nowIso),
+                })
               : input.aggregate === null
                 ? null
                 : apns.makeLiveActivityRequest({
@@ -237,7 +248,10 @@ export function makeApnsSender(settings: ApnsSettings): ApnsSender {
           if (request === null) return { ok: false, status: 0, reason: "update without content" };
           return yield* apns.sendLiveActivityRequest({
             credentials,
-            request,
+            request:
+              input.event === "end"
+                ? { ...request, payload: endPayload(request.payload, nowEpochSeconds) }
+                : request,
             issuedAtUnixSeconds: nowEpochSeconds,
           });
         }),
