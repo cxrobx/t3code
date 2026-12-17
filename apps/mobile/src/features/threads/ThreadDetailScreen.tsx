@@ -251,7 +251,7 @@ import { useThreadHasSubagents, useThreadTurnSubagents } from "./ThreadAgentsShe
 import { ComposerQueuedEditBanner } from "./ComposerQueuedEdit";
 import { useThreadQueuedCount } from "./ThreadQueueControl";
 import { ThreadGuestShareBar } from "./ThreadGuestShareBar";
-import { ThreadSideChatsRow } from "./ThreadSideChatsRow";
+import { ForkSideChatsBar } from "../../fork/SideChatsBar";
 import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
 import type { ThreadContentPresentation } from "./threadContentPresentation";
 import { resolveThreadFeedSubmissionAnchor } from "./thread-feed-scroll-position";
@@ -2025,10 +2025,7 @@ function ThreadDetailBody(
                       canOperateThread={props.canOperateThread}
                     />
                     {props.sideChats?.length ? (
-                      <ThreadSideChatsRow
-                        sideChats={props.sideChats}
-                        onClose={props.onCloseSideChats}
-                      />
+                      <ForkSideChatsBar sideChats={props.sideChats} threadKey={selectedThreadKey} />
                     ) : null}
                     {props.onCloseBackground && backgroundLine ? (
                       <ThreadStatusLine

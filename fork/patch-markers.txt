@@ -1,6 +1,8 @@
 # file|text that must still be there after an upstream merge (one line per patch hook)
 apps/mobile/app.config.ts|applyForkConfig(config, repoEnv)
 apps/mobile/src/features/threads/ThreadRouteScreen.tsx|useForkSideChatsRow(routeThreadIdentity)
+apps/mobile/src/features/threads/ThreadRouteScreen.tsx|sideChats={canShowSideChats ? sideChats : pendingSideChats}
+apps/mobile/src/features/threads/ThreadDetailScreen.tsx|<ForkSideChatsBar sideChats={props.sideChats} threadKey={selectedThreadKey} />
 packages/shared/src/themePalettes.ts|CX_VAULT_THEME,
 apps/mobile/generated-uniwind-theme-names.json|cx-vault-dark
 apps/mobile/src/features/threads/HtmlRenderWebView.tsx|forkSend(message, webView.current)

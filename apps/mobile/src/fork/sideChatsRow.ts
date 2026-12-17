@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-// CX fork: the side chats row stays above the composer whenever a thread has side chats.
-// Closing it hides it for that thread, for this app session, until reopened from the thread menu.
-let hiddenThreads: ReadonlySet<string> = new Set();
+// CX fork: a thread with side chats always shows a "Side chats" pill above the composer.
+// It starts collapsed; expanding it slides the chats out. The choice lasts per thread for this
+// app session. Thread identities are `${environmentId}:${threadId}`.
+let expandedThreads: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -12,24 +13,21 @@ function subscribe(listener: () => void) {
   };
 }
 
-function setHidden(threadIdentity: string, hidden: boolean) {
-  const next = new Set(hiddenThreads);
-  if (hidden) next.add(threadIdentity);
+function setExpanded(threadIdentity: string, expanded: boolean) {
+  const next = new Set(expandedThreads);
+  if (expanded) next.add(threadIdentity);
   else next.delete(threadIdentity);
-  hiddenThreads = next;
+  expandedThreads = next;
   for (const listener of listeners) listener();
 }
 
 export function useForkSideChatsRow(threadIdentity: string | null) {
-  const hidden = useSyncExternalStore(subscribe, () => hiddenThreads);
-  const visible = threadIdentity === null || !hidden.has(threadIdentity);
+  const expandedSet = useSyncExternalStore(subscribe, () => expandedThreads);
+  const expanded = threadIdentity !== null && expandedSet.has(threadIdentity);
   return {
-    visible,
-    hide: () => {
-      if (threadIdentity !== null) setHidden(threadIdentity, true);
-    },
+    expanded,
     toggle: () => {
-      if (threadIdentity !== null) setHidden(threadIdentity, visible);
+      if (threadIdentity !== null) setExpanded(threadIdentity, !expanded);
     },
   };
 }

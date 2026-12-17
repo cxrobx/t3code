@@ -1542,7 +1542,6 @@ function ThreadRouteContent(
   }
   const hideActivity = () => setActivity(null);
   const forkSideChatsRow = useForkSideChatsRow(routeThreadIdentity);
-  const showAllSideChats = canShowSideChats && forkSideChatsRow.visible;
   const toggleActivity = (kind: "side-chats" | "background") =>
     setActivity((current) =>
       current?.kind === kind ? null : { thread: routeThreadIdentity, kind },
@@ -1564,7 +1563,7 @@ function ThreadRouteContent(
       id: "thread-side-chats",
       title: m(msg("Side chats")),
       icon: "bubble.left.and.bubble.right",
-      selected: showAllSideChats,
+      selected: forkSideChatsRow.expanded,
       onPress: forkSideChatsRow.toggle,
     });
   }
@@ -1646,8 +1645,8 @@ function ThreadRouteContent(
         canOperateThread={canOperateThread}
         selectedThread={selectedThreadWithDraftSettings ?? selectedThread}
         selectedThreadDetailRef={selectedThreadDetailRef}
-        sideChats={showAllSideChats ? sideChats : pendingSideChats}
-        onCloseSideChats={showAllSideChats ? forkSideChatsRow.hide : undefined}
+        sideChats={canShowSideChats ? sideChats : pendingSideChats}
+        onCloseSideChats={activity?.kind === "side-chats" ? hideActivity : undefined}
         onCloseBackground={activity?.kind === "background" ? hideActivity : undefined}
         onOpenAgentsInspector={props.inspectorPresentation ? undefined : handleOpenAgentsInspector}
         contentPresentation={contentPresentation}
