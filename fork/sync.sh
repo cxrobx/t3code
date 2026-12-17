@@ -38,6 +38,11 @@ else
       git add -- $WELCOME_ART
       echo "Upstream changed the welcome art; redrew CX on it. Check the launch screen."
     fi
+    # The widget and Live Activity mark is ours; redraw it rather than take upstream's T3.
+    if git diff --name-only --diff-filter=U | grep -qxF apps/mobile/assets/widget/T3Mark.svg; then
+      uv run -q --with fonttools python3 -I fork/widget-mark.py
+      git add -- apps/mobile/assets/widget/T3Mark.svg
+    fi
     if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
       echo "Conflicts to resolve (merge left in progress; finish with git commit, or git merge --abort):"
       git diff --name-only --diff-filter=U | sed 's/^/  /'
