@@ -10,10 +10,11 @@ Keep each patch's code in a fork-owned file and touch upstream files only with a
 upstream merges rarely conflict. Every hook has a line in [patch-markers.txt](patch-markers.txt),
 and `sync.sh` fails if a merge loses one.
 
-| Patch                                                                                                                             | Fork-owned code                             | Hook in upstream files                                                |
-| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------- |
-| Build identity: bundle ID, team, name; OTA updates off; no associated domains                                                     | `apps/mobile/fork.config.ts`, `fork/cx.env` | `apps/mobile/app.config.ts` (import plus the default export)          |
-| Side chats row shows by default and stays until you close it for that thread (upstream PR #55062 moved it behind the thread menu) | `apps/mobile/src/fork/sideChatsRow.ts`      | `apps/mobile/src/features/threads/ThreadRouteScreen.tsx` (four lines) |
+| Patch                                                                                                                                          | Fork-owned code                                             | Hook in upstream files                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Build identity: bundle ID, team, name; OTA updates off; no associated domains                                                                  | `apps/mobile/fork.config.ts`, `fork/cx.env`                 | `apps/mobile/app.config.ts` (import plus the default export)                                                        |
+| Side chats row shows by default and stays until you close it for that thread (upstream PR #55062 moved it behind the thread menu)              | `apps/mobile/src/fork/sideChatsRow.ts`                      | `apps/mobile/src/features/threads/ThreadRouteScreen.tsx` (four lines)                                               |
+| CX Vault theme on mobile (Settings → Appearance), from `~/.t3/userdata/themes/cx-vault.json`; light warning text one shade darker for contrast | `packages/shared/src/forkThemes.ts`, `fork/regen-themes.sh` | `packages/shared/src/themePalettes.ts` (import, ID list, theme list); the three generated `apps/mobile` theme files |
 
 `fork.config.ts` does nothing unless `CXFORK_IOS_BUNDLE_ID` is set, so upstream's own config tests
 still pass. OTA updates must stay off: upstream's Expo updates would replace the fork's JavaScript

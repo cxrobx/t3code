@@ -10,6 +10,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "The working tree has uncommitted changes. Commit or discard them first." >&2
   exit 1
 fi
+GENERATED="apps/mobile/generated-uniwind-themes.css apps/mobile/generated-uniwind-theme-names.json apps/mobile/uniwind-types.d.ts"
 # rerere remembers how each conflict was resolved and replays it on the next merge.
 git config rerere.enabled true
 git config rerere.autoupdate true
@@ -23,6 +24,12 @@ if [ "$BEHIND" = 0 ]; then
 else
   say "merge $BEHIND upstream commits (upstream/main $UPSTREAM_SHA)"
   if ! git merge --no-ff --no-commit upstream/main > /dev/null 2>&1; then
+    # Generated theme files conflict whenever upstream changes a theme: take upstream's, regenerate.
+    for generated in $GENERATED; do
+      if git diff --name-only --diff-filter=U | grep -qxF "$generated"; then
+        git checkout --theirs -- "$generated" && git add -- "$generated"
+      fi
+    done
     if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
       echo "Conflicts to resolve (merge left in progress; finish with git commit, or git merge --abort):"
       git diff --name-only --diff-filter=U | sed 's/^/  /'
@@ -34,6 +41,9 @@ fi
 say "dependencies"
 S="$(scratch_dir sync)"
 vp i > "$S/install.log" 2>&1 || { tail -20 "$S/install.log"; exit 3; }
+"$FORK_ROOT/fork/regen-themes.sh"
+# shellcheck disable=SC2086
+git add -- $GENERATED
 
 say "verify the fork's patches"
 FAILED=0
@@ -43,7 +53,7 @@ if [ -n "$CHANGED" ]; then
   # shellcheck disable=SC2086
   vp run check $CHANGED > "$S/check.log" 2>&1 || { echo "check failed: $S/check.log"; FAILED=1; }
 fi
-(cd apps/mobile && vp test run app.config.test.ts > "$S/test.log" 2>&1) ||
+(cd apps/mobile && vp test run app.config.test.ts src/lib/mobileTheme.test.ts > "$S/test.log" 2>&1) ||
   { echo "config tests failed: $S/test.log"; FAILED=1; }
 
 # Canary: the resolved app must carry only the fork's identifiers and keep OTA updates off.
