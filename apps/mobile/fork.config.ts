@@ -22,7 +22,10 @@ export function applyForkConfig(
   // Every upstream identifier (app, widgets, share extension, app group, keychain group) is derived
   // from the bundle ID, so one rewrite moves them all to identifiers this team can sign.
   const rewritten = JSON.parse(
-    JSON.stringify(config).replace(UPSTREAM_BUNDLE_ID, bundleId),
+    JSON.stringify(config)
+      .replace(UPSTREAM_BUNDLE_ID, bundleId)
+      // The widget gallery names the app; T3 Code stays where it names the server.
+      .replace(/active T3 Code agents/g, "active CX Code agents"),
   ) as ExpoConfig;
 
   const pushBridgeUrl = env.CXFORK_PUSH_BRIDGE_URL?.trim();

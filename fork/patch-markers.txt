@@ -18,3 +18,5 @@ apps/mobile/src/features/agent-awareness/remoteRegistration.ts|forkPushBridgeUrl
 apps/mobile/src/features/cloud/CloudAuthProvider.tsx|if (!activateForkPushBridge()) deactivateCloudRelayAccount();
 apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx|if (forkPushBridgeConfig()) return <PushBridgeNotificationsSettings />;
 apps/mobile/src/features/settings/SettingsRouteScreen.tsx|...forkPushBridgeSettingsRows(gt`Notifications`),
+apps/mobile/src/widgets/AgentActivityWidget.tsx|: "Open CX Code to load agent activity";
+apps/mobile/src/widgets/AgentActivityWidget.tsx|summary || (accessory ? "CX Code" : "")
