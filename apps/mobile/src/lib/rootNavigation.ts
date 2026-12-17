@@ -4,6 +4,8 @@ import {
   type NavigationContainerRef,
 } from "@react-navigation/native";
 
+import { attachWindowNavigation } from "../fork/windowNavigation";
+
 /**
  * The app's single navigation container. Work that outlives a screen (a draft
  * route's branch checkout, notification taps, quick actions, Connect
@@ -19,10 +21,7 @@ export const rootNavigationRef = createNavigationContainerRef<ReactNavigation.Ro
 export function attachRootNavigation(
   navigation: NavigationContainerRef<ReactNavigation.RootParamList> | null,
 ): () => void {
-  rootNavigationRef.current = navigation;
-  return () => {
-    if (rootNavigationRef.current === navigation) rootNavigationRef.current = null;
-  };
+  return attachWindowNavigation(rootNavigationRef, navigation);
 }
 
 const pendingUntilReady: Array<() => void> = [];

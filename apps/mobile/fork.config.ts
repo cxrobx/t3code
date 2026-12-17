@@ -31,6 +31,8 @@ export function applyForkConfig(
     // Upstream's Expo OTA updates would replace this build's JavaScript with the official bundle,
     // silently undoing the fork's patches.
     updates: { ...rewritten.updates, enabled: false },
+    // Several windows side by side on the iPhone Duo and iPad.
+    plugins: [...(rewritten.plugins ?? []), "./plugins/withForkMultipleWindows.cjs"],
     ios: {
       ...rewritten.ios,
       appleTeamId: teamId,

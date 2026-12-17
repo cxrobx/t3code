@@ -7,6 +7,7 @@ apps/mobile/src/features/threads/HtmlRenderWebView.tsx|forkSend(message, webView
 apps/mobile/src/features/threads/HtmlRenderWebView.tsx|sendTarget={{ environmentId: props.environmentId, threadId: props.threadId }}
 apps/mobile/src/features/files/AttachmentDocumentBody.tsx|sendTarget={
 apps/mobile/src/features/files/AttachmentFileScreen.tsx|threadId={params.threadId ? ThreadId.make(params.threadId) : null}
+apps/mobile/src/lib/rootNavigation.ts|attachWindowNavigation(rootNavigationRef, navigation)
 apps/mobile/src/features/threads/ThreadFeed.tsx|<ForkEditFromHereButton
 apps/mobile/src/features/threads/ThreadDetailScreen.tsx|useForkComposerFocusRequests(selectedThreadKey, composerEditorRef)
 apps/mobile/src/lib/composerContextClipboard.ts|export async function importAttachment(
