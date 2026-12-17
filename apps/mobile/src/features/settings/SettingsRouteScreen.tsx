@@ -35,6 +35,7 @@ import { filterSettingsSections } from "./settings-search";
 import { usePaneRole } from "../../components/ui/Pane";
 import { useGT, useMessages } from "gt-react-native";
 import { openAccount } from "../layout/account-presentation";
+import { forkPushBridgeSettingsRows } from "../../fork/PushBridgeNotificationsSettings";
 
 export function SettingsRouteScreen() {
   const list = useSettingsListPlacement();
@@ -150,7 +151,10 @@ function LocalSettingsRouteScreen() {
   const { savedConnectionsById } = useSavedRemoteConnections();
   return (
     <SettingsList
-      connections={[environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length)]}
+      connections={[
+        environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length),
+        ...forkPushBridgeSettingsRows(gt`Notifications`),
+      ]}
     />
   );
 }

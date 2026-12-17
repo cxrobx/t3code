@@ -10599,6 +10599,12 @@
     ["feature"],
     " ne sont disponibles que dans l’app de bureau."
   ],
+  "8517e3e4bca375b4": "L’accès aux notifications a été accordé, mais le relais de notifications du Mac mini est injoignable. Les notifications commenceront dès qu’il le sera.",
+  "2cf249b56ab4041e": "Ouvrez les Réglages du système pour désactiver les notifications de cette app.",
+  "fe578b3b51ba8f49": "Votre choix est enregistré, mais le relais de notifications du Mac mini est injoignable. Il s’appliquera à la prochaine ouverture de l’app.",
+  "ce7093f11451e3be": "Connecté au relais de notifications du Mac mini.",
+  "047de4d643fb081b": "Impossible de joindre le relais de notifications du Mac mini. Vérifiez qu’il est lancé et que cet appareil est sur le tailnet.",
+  "c8aea11cabfbd1a6": "Connexion au relais de notifications du Mac mini…",
   "c7b7ceb884664b8e": "Ce message contient une pièce jointe qui ne peut pas être restaurée.",
   "0b183e0210f2132e": ["Impossible de restaurer la pièce jointe : ", ["name"]],
   "7b4c5b2f6a7cacd3": "Le fil a changé. Sélectionnez un message pour revenir en arrière à nouveau.",

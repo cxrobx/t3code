@@ -68,6 +68,8 @@ import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { resolveAgentAwarenessPlatformPresentation } from "./SettingsRouteScreen.logic";
 import { openAccount } from "../layout/account-presentation";
+import { forkPushBridgeConfig } from "../../fork/pushBridge";
+import { PushBridgeNotificationsSettings } from "../../fork/PushBridgeNotificationsSettings";
 
 const updateLiveActivityPreference = createEnvironmentCommand(connectionAtomRuntime, {
   label: "updateLiveActivityPreference",
@@ -193,6 +195,7 @@ function useNotificationsReady(): boolean {
 export function SettingsNotificationsRouteScreen() {
   const gt = useGT();
   if (!hasCloudPublicConfig()) {
+    if (forkPushBridgeConfig()) return <PushBridgeNotificationsSettings />;
     return (
       <SettingsScreen title={gt`Notifications`}>
         <ScrollView

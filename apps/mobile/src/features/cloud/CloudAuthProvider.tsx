@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { cloudAccountService, deactivateCloudRelayAccount } from "./cloudAccountService";
 import { resolveCloudPublicConfig } from "./publicConfig";
+import { activateForkPushBridge } from "../../fork/pushBridgeActivation";
 
 const cloudConfig = resolveCloudPublicConfig();
 // Build-time constant: null when this build has no cloud config.
@@ -21,7 +22,7 @@ if (publishableKey) {
 } else {
   // Without cloud config no account can ever activate, so drop anything a
   // previous build with cloud enabled left registered.
-  deactivateCloudRelayAccount();
+  if (!activateForkPushBridge()) deactivateCloudRelayAccount();
 }
 
 export function CloudAuthProvider(props: { readonly children: ReactNode }) {

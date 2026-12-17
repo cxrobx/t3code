@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- CX Code push bridge (fork/push-bridge/README.md). Install on the mini:
+     cp fork/push-bridge/com.cx.cxcode-push.plist ~/Library/LaunchAgents/ &&
+     launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.cx.cxcode-push.plist -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.cx.cxcode-push</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>/Users/cx</string>
+		<!-- sandbox for development-signed builds; production for TestFlight or App Store signing -->
+		<key>CXCODE_APNS_ENVIRONMENT</key>
+		<string>sandbox</string>
+	</dict>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Users/cx/Projects/t3code/fork/push-bridge/run.sh</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>StandardOutPath</key>
+	<string>/Users/cx/Library/Logs/cxcode-push.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/cx/Library/Logs/cxcode-push.log</string>
+</dict>
+</plist>

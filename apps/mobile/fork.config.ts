@@ -25,9 +25,19 @@ export function applyForkConfig(
     JSON.stringify(config).replace(UPSTREAM_BUNDLE_ID, bundleId),
   ) as ExpoConfig;
 
+  const pushBridgeUrl = env.CXFORK_PUSH_BRIDGE_URL?.trim();
+  // Only the fork's iOS build reads the token from the Keychain; sync.sh's config checks run without it.
+  const pushBridgeToken = env.CXFORK_PUSH_BRIDGE_TOKEN?.trim();
+
   return {
     ...rewritten,
     name: env.CXFORK_APP_NAME?.trim() || rewritten.name,
+    // Push and Live Activities from the CX Code push bridge on the Mac mini (fork/push-bridge).
+    extra: {
+      ...rewritten.extra,
+      cxPushBridge:
+        pushBridgeUrl && pushBridgeToken ? { url: pushBridgeUrl, token: pushBridgeToken } : null,
+    },
     icon: "./assets/fork/cx-code-icon.png",
     // Upstream's Expo OTA updates would replace this build's JavaScript with the official bundle,
     // silently undoing the fork's patches.
@@ -41,6 +51,9 @@ export function applyForkConfig(
       icon: "./assets/fork/cx-code-icon.png",
       // The official domains' apple-app-site-association files only list the official app.
       associatedDomains: [],
+      // Device builds are development-signed, so push tokens are sandbox ones; expo-notifications
+      // would write "production" for this app variant. The push bridge defaults to sandbox too.
+      entitlements: { ...rewritten.ios?.entitlements, "aps-environment": "development" },
     },
   };
 }

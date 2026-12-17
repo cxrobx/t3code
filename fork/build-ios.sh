@@ -2,6 +2,11 @@
 # Build the CX fork of the iOS app and install it on the iPhone Duo.
 # Usage: fork/build-ios.sh [--no-install]
 . "$(dirname "$0")/lib.sh"
+# The push bridge's token is baked into the app, so read it from the Keychain for this build only.
+# Run in a GUI session (a Herdr pane): an SSH session can't reach the Keychain.
+if [ -n "${CXFORK_PUSH_BRIDGE_URL:-}" ] && [ -z "${CXFORK_PUSH_BRIDGE_TOKEN:-}" ]; then
+  exec secret run -k CXFORK_PUSH_BRIDGE_TOKEN=CXCODE_PUSH_BRIDGE_TOKEN -- "$0" "$@"
+fi
 INSTALL=1
 [ "${1:-}" = "--no-install" ] && INSTALL=0
 S="$(scratch_dir build)"

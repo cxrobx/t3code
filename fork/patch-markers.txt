@@ -13,3 +13,8 @@ apps/mobile/src/lib/rootNavigation.ts|attachWindowNavigation(rootNavigationRef, 
 apps/mobile/src/features/threads/ThreadFeed.tsx|<ForkEditFromHereButton
 apps/mobile/src/features/threads/ThreadDetailScreen.tsx|useForkComposerFocusRequests(selectedThreadKey, composerEditorRef)
 apps/mobile/src/lib/composerContextClipboard.ts|export async function importAttachment(
+apps/mobile/src/lib/runtime.ts|withForkPushBridge(ManagedRelayLayer.layer(configuredRelayUrl()))
+apps/mobile/src/features/agent-awareness/remoteRegistration.ts|forkPushBridgeUrl() ?? resolveCloudPublicConfig().relay.url
+apps/mobile/src/features/cloud/CloudAuthProvider.tsx|if (!activateForkPushBridge()) deactivateCloudRelayAccount();
+apps/mobile/src/features/settings/SettingsNotificationsRouteScreen.tsx|if (forkPushBridgeConfig()) return <PushBridgeNotificationsSettings />;
+apps/mobile/src/features/settings/SettingsRouteScreen.tsx|...forkPushBridgeSettingsRows(gt`Notifications`),

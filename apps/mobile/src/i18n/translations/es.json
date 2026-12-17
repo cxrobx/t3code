@@ -10554,6 +10554,12 @@
     ["feature"],
     " solo están disponibles en la app de escritorio."
   ],
+  "8517e3e4bca375b4": "Se concedió el acceso a las notificaciones, pero no se pudo contactar con el puente de notificaciones del Mac mini. Las notificaciones empezarán cuando esté disponible.",
+  "2cf249b56ab4041e": "Abre los Ajustes del sistema para desactivar las notificaciones de esta app.",
+  "fe578b3b51ba8f49": "Tu elección se ha guardado, pero no se pudo contactar con el puente de notificaciones del Mac mini. Se aplicará la próxima vez que abras la app.",
+  "ce7093f11451e3be": "Conectado al puente de notificaciones del Mac mini.",
+  "047de4d643fb081b": "No se pudo contactar con el puente de notificaciones del Mac mini. Comprueba que se está ejecutando y que este dispositivo está en la tailnet.",
+  "c8aea11cabfbd1a6": "Conectando con el puente de notificaciones del Mac mini…",
   "c7b7ceb884664b8e": "Este mensaje tiene un adjunto que no se puede restaurar.",
   "0b183e0210f2132e": ["No se pudo restaurar el adjunto: ", ["name"]],
   "7b4c5b2f6a7cacd3": "El hilo ha cambiado. Selecciona un mensaje para volver atrás de nuevo.",
