@@ -45,6 +45,9 @@ export function applyForkConfig(
       cxVoiceRewriteUrl: env.CXFORK_VOICE_REWRITE_URL?.trim() || null,
     },
     icon: "./assets/fork/cx-code-icon.png",
+    // The official app also claims t3code://, so links from Chris's other apps (CXMail) use
+    // cxcode:// to reach this build. t3code stays first: Linking.createURL and sign-in use it.
+    scheme: [...[rewritten.scheme ?? []].flat(), "cxcode"],
     // Upstream's Expo OTA updates would replace this build's JavaScript with the official bundle,
     // silently undoing the fork's patches.
     updates: { ...rewritten.updates, enabled: false },

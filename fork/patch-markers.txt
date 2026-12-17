@@ -36,3 +36,4 @@ apps/mobile/src/features/threads/ThreadFeed.tsx|markdown: withForkAppLinks(
 apps/mobile/src/features/threads/ThreadFeed.tsx|if (openForkAppLink(presentation.href)) return;
 apps/mobile/src/features/threads/ThreadFeed.tsx|<VoiceDraftButton
 apps/mobile/src/lib/markdownLinks.ts|/^(?:mailto|tel|cxtasks):/i
+apps/mobile/src/App.tsx|"cxcode://",
