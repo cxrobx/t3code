@@ -47,7 +47,7 @@ export function applyForkConfig(
     ios: {
       ...rewritten.ios,
       appleTeamId: teamId,
-      // The CX Code icon (onyx-carved "CX", made with Gemini 3 Pro Image) instead of T3's Icon Composer project.
+      // The CX Code icon (brushed-chrome "CX" on black, made with Gemini 3 Pro Image) instead of T3's Icon Composer project.
       icon: "./assets/fork/cx-code-icon.png",
       // The official domains' apple-app-site-association files only list the official app.
       associatedDomains: [],
