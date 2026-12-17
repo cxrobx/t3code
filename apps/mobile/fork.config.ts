@@ -28,6 +28,7 @@ export function applyForkConfig(
   return {
     ...rewritten,
     name: env.CXFORK_APP_NAME?.trim() || rewritten.name,
+    icon: "./assets/fork/cx-code-icon.png",
     // Upstream's Expo OTA updates would replace this build's JavaScript with the official bundle,
     // silently undoing the fork's patches.
     updates: { ...rewritten.updates, enabled: false },
@@ -36,6 +37,8 @@ export function applyForkConfig(
     ios: {
       ...rewritten.ios,
       appleTeamId: teamId,
+      // The CX Code icon (onyx-carved "CX", made with Gemini 3 Pro Image) instead of T3's Icon Composer project.
+      icon: "./assets/fork/cx-code-icon.png",
       // The official domains' apple-app-site-association files only list the official app.
       associatedDomains: [],
     },
