@@ -3,7 +3,6 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { CommandId, EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
 import { requireOptionalNativeModule } from "expo";
 import * as Notifications from "expo-notifications";
@@ -121,11 +120,11 @@ async function deliver(answer: NotificationAnswer): Promise<unknown> {
 async function reportFailure(answer: NotificationAnswer, failure: unknown): Promise<void> {
   console.warn("[cx-fork] notification answer failed", failure);
   const m = await getMessages();
-  const reason = failure instanceof Error ? errorDisplayMessage(failure, m) : null;
   await Notifications.scheduleNotificationAsync({
     content: {
       title: m(msg("Your answer was not sent")),
-      body: [answer.title, reason ?? m(msg("Open the thread to answer."))]
+      // The server's own reason names request ids, so it only goes to the log above.
+      body: [answer.title, m(msg("Open the thread to see if it still needs you."))]
         .filter(Boolean)
         .join("\n"),
       data: {

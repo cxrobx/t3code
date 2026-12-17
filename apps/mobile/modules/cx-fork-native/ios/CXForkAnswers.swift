@@ -8,9 +8,6 @@ import UserNotifications
 /// answer reaches the server. JavaScript reports each answer with `finishAnswer`.
 final class CXForkAnswers {
   static let shared = CXForkAnswers()
-  /// The app delegate starts React Native on this when the action launched the app with no window
-  /// (plugins/withForkBackgroundStart.cjs).
-  static let startReactNative = Notification.Name("CXForkStartReactNative")
 
   // iOS allows about 30 seconds in the background.
   private static let limit: TimeInterval = 25
@@ -33,7 +30,6 @@ final class CXForkAnswers {
       self?.expire(id)
     }
     pending[id] = Pending(content: request.content, task: task)
-    NotificationCenter.default.post(name: Self.startReactNative, object: nil)
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.limit) { [weak self] in self?.expire(id) }
   }
 

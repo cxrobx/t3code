@@ -49,11 +49,7 @@ export function applyForkConfig(
     // silently undoing the fork's patches.
     updates: { ...rewritten.updates, enabled: false },
     // Several windows side by side on the iPhone Duo and iPad.
-    plugins: [
-      ...(rewritten.plugins ?? []),
-      "./plugins/withForkMultipleWindows.cjs",
-      "./plugins/withForkBackgroundStart.cjs",
-    ],
+    plugins: [...(rewritten.plugins ?? []), "./plugins/withForkMultipleWindows.cjs"],
     ios: {
       ...rewritten.ios,
       appleTeamId: teamId,
