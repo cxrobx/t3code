@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
 
@@ -36,6 +36,7 @@ export function AttachmentDocumentBody(props: {
   >;
   readonly name: string;
   readonly environmentId: EnvironmentId | null;
+  readonly threadId?: ThreadId | null;
   readonly htmlRender: boolean;
   readonly nativeViewer: "pending" | "open" | "unavailable" | null;
   readonly nativeError: string | null;
@@ -97,7 +98,17 @@ export function AttachmentDocumentBody(props: {
   }
   if (document.kind === "html") {
     return props.htmlRender ? (
-      <HtmlRenderWebView key={document.uri} uri={document.uri} title={props.name} nested={false} />
+      <HtmlRenderWebView
+        key={document.uri}
+        uri={document.uri}
+        title={props.name}
+        nested={false}
+        sendTarget={
+          props.environmentId && props.threadId
+            ? { environmentId: props.environmentId, threadId: props.threadId }
+            : null
+        }
+      />
     ) : (
       <WorkspaceFileWebPreview uri={document.uri} />
     );

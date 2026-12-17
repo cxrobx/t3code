@@ -24,6 +24,11 @@ import { useOpenPullRequest } from "../../native/useOpenPullRequest";
 import { useAssetUrlState, useRefreshAssetUrl } from "../../state/assets";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { webViewDecelerationRate } from "../../lib/webViewDecelerationRate";
+import {
+  FORK_HTML_RENDER_SEND_SCRIPT,
+  useForkHtmlRenderSend,
+  type ForkSendTarget,
+} from "../../fork/htmlRenderSend";
 
 const ROW_BOTTOM_MARGIN = 8;
 const ACTION_ROW_HEIGHT = 32;
@@ -99,8 +104,10 @@ export function HtmlRenderWebView(props: {
   readonly title: string;
   readonly nested: boolean;
   readonly onLoadError?: () => void;
+  readonly sendTarget?: ForkSendTarget | null;
 }) {
   const theme = useHtmlRenderTheme();
+  const forkSend = useForkHtmlRenderSend(props.sendTarget ?? null, props.title);
   const openLink = useOpenPullRequest();
   const [initialTheme] = useState(theme);
   const [generation, setGeneration] = useState(0);
@@ -175,6 +182,7 @@ export function HtmlRenderWebView(props: {
         onHttpError={props.onLoadError}
         onContentProcessDidTerminate={restart}
         onRenderProcessGone={restart}
+        injectedJavaScriptBeforeContentLoaded={FORK_HTML_RENDER_SEND_SCRIPT}
         injectedJavaScript={
           props.nested
             ? OVERFLOW_SCRIPT + HTML_RENDER_NATIVE_OPEN_IMAGE_SCRIPT
@@ -182,6 +190,7 @@ export function HtmlRenderWebView(props: {
         }
         onMessage={(event: WebViewMessageEvent) => {
           const message = parseMessage(event.nativeEvent.data);
+          if (forkSend(message, webView.current)) return;
           const image = imagePreviewSource(message);
           if (image !== null) {
             setPreview(image);
@@ -279,6 +288,7 @@ export function ThreadHtmlRender(props: {
             title={title}
             nested
             onLoadError={handleLoadError}
+            sendTarget={{ environmentId: props.environmentId, threadId: props.threadId }}
           />
         ) : failed || asset._tag === "Failure" ? (
           <Pressable

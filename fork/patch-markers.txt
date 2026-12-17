@@ -3,3 +3,7 @@ apps/mobile/app.config.ts|applyForkConfig(config, repoEnv)
 apps/mobile/src/features/threads/ThreadRouteScreen.tsx|useForkSideChatsRow(routeThreadIdentity)
 packages/shared/src/themePalettes.ts|CX_VAULT_THEME,
 apps/mobile/generated-uniwind-theme-names.json|cx-vault-dark
+apps/mobile/src/features/threads/HtmlRenderWebView.tsx|forkSend(message, webView.current)
+apps/mobile/src/features/threads/HtmlRenderWebView.tsx|sendTarget={{ environmentId: props.environmentId, threadId: props.threadId }}
+apps/mobile/src/features/files/AttachmentDocumentBody.tsx|sendTarget={
+apps/mobile/src/features/files/AttachmentFileScreen.tsx|threadId={params.threadId ? ThreadId.make(params.threadId) : null}
