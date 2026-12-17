@@ -9,8 +9,7 @@ import type {
 
 import { statusForPhase } from "../../agentActivity/agentActivityAggregate.ts";
 import {
-  alertForAttentionTransition,
-  alertForNewlyTerminal,
+  alertForActivityRows,
   rowPhasesChanged,
   shouldAlertForActivity,
 } from "../../agentActivity/agentActivityAlerts.ts";
@@ -23,8 +22,11 @@ import type {
   ApnsNotificationPayload,
 } from "../../agentActivity/apnsDeliveryJobs.ts";
 
+import { attentionKeys } from "./attention.ts";
+
 const MIN_LIVE_ACTIVITY_UPDATE_INTERVAL_MS = 15_000;
-const FRESHLY_ARMED_GRACE_MS = 2 * 60 * 1_000;
+// A started card whose token never came back is given up on, so a later one can still start.
+const PENDING_CARD_MS = 30 * 60 * 1_000;
 const PERMANENT_APNS_TOKEN_REASONS = new Set([
   "BadDeviceToken",
   "DeviceTokenNotForTopic",
@@ -40,19 +42,28 @@ export interface LiveActivityRecord {
   readonly lastDeliveryAt: string | null;
 }
 
+/** A card this bridge asked iOS to start, until the app hands over its update token. */
+export interface PendingCard {
+  readonly startedAt: string;
+}
+
 export interface DeviceRecord {
   readonly deviceId: string;
   readonly label: string;
   readonly platform: "ios" | "android";
   readonly appVersion: string | null;
   readonly pushToken: string | null;
+  readonly pushToStartToken?: string | null;
+  readonly pendingCard?: PendingCard | null;
+  /** The rows a card already showed here: one he swiped away returns only for something new. */
+  readonly shownKeys?: ReadonlyArray<string>;
   readonly preferences: RelayAgentAwarenessPreferences;
   readonly updatedAt: string;
   readonly liveActivity: LiveActivityRecord | null;
 }
 
 export type LiveActivityDelivery = {
-  readonly kind: "live_activity_update" | "live_activity_end";
+  readonly kind: "live_activity_start" | "live_activity_update" | "live_activity_end";
   readonly token: string;
   readonly aggregate: RelayAgentActivityAggregateState | null;
   readonly alert: ApnsLiveActivityAlert | null;
@@ -95,70 +106,41 @@ function shouldUpdateLiveActivity(input: {
   );
 }
 
-/** The alert a Live Activity update carries, recomputed against what the card last showed. */
-export function liveActivityAlert(input: {
-  readonly device: DeviceRecord;
-  readonly aggregate: RelayAgentActivityAggregateState | null;
-  readonly nowMs: number;
-}): ApnsLiveActivityAlert | null {
-  const preferences = input.device.preferences;
-  if (!preferences.notificationsEnabled || input.aggregate === null) return null;
-  const previousAggregate = input.device.liveActivity?.lastAggregate ?? null;
-  return (
-    alertForAttentionTransition({
-      previousAggregate,
-      nextAggregate: input.aggregate,
-      preferences,
-    }) ??
-    alertForNewlyTerminal({
-      previousAggregate,
-      nextAggregate: input.aggregate,
-      preferences,
-      nowMs: input.nowMs,
-      includeUnobserved: true,
-    })
-  );
-}
-
-/** Suppressed updates must not fall back to alert pushes, or unchanged replays would ring. */
+/** The card's next delivery. Its alerts are ordinary pushes, which can carry answer buttons. */
 export function chooseLiveActivityDelivery(input: {
   readonly device: DeviceRecord;
   readonly aggregate: RelayAgentActivityAggregateState | null;
   readonly nowMs: number;
-  readonly replay?: boolean;
-}): LiveActivityDelivery | "suppressed" | null {
-  const token = input.device.liveActivity?.activityPushToken ?? null;
-  if (input.device.preferences.liveActivitiesEnabled === false) {
+}): LiveActivityDelivery | null {
+  const { device, aggregate } = input;
+  const token = device.liveActivity?.activityPushToken ?? null;
+  if (device.preferences.liveActivitiesEnabled === false || aggregate === null) {
     return token ? { kind: "live_activity_end", token, aggregate: null, alert: null } : null;
   }
-  if (!token) return null;
-  if (input.aggregate === null) {
-    const armedAtMs = parseTime(input.device.liveActivity?.armedAt ?? null);
-    if (
-      armedAtMs !== null &&
-      !Number.isNaN(armedAtMs) &&
-      input.nowMs - armedAtMs < FRESHLY_ARMED_GRACE_MS
-    ) {
-      return null;
-    }
-    return { kind: "live_activity_end", token, aggregate: null, alert: null };
+  if (token) {
+    const update = shouldUpdateLiveActivity({
+      previousAggregate: device.liveActivity?.lastAggregate ?? null,
+      nextAggregate: aggregate,
+      lastDeliveryAt: device.liveActivity?.lastDeliveryAt ?? null,
+      nowMs: input.nowMs,
+    });
+    return update ? { kind: "live_activity_update", token, aggregate, alert: null } : null;
   }
-  const update = shouldUpdateLiveActivity({
-    previousAggregate: input.device.liveActivity?.lastAggregate ?? null,
-    nextAggregate: input.aggregate,
-    lastDeliveryAt: input.device.liveActivity?.lastDeliveryAt ?? null,
-    nowMs: input.nowMs,
-  });
-  if (!update) return "suppressed";
+  if (!device.pushToStartToken) return null;
+  const pendingSince = parseTime(device.pendingCard?.startedAt ?? null);
+  if (pendingSince !== null && input.nowMs - pendingSince < PENDING_CARD_MS) return null;
+  const shown = new Set(device.shownKeys ?? []);
+  if (attentionKeys(aggregate).every((key) => shown.has(key))) return null;
   return {
-    kind: "live_activity_update",
-    token,
-    aggregate: input.aggregate,
-    alert: input.replay ? null : liveActivityAlert(input),
+    kind: "live_activity_start",
+    token: device.pushToStartToken,
+    aggregate,
+    // iOS requires an alert on a start.
+    alert: alertForActivityRows(aggregate.activities.slice(0, 1)),
   };
 }
 
-/** A fallback alert push for one published state, for a device without a Live Activity. */
+/** The alert push for one published state, when the device wants one. */
 export function notificationForState(input: {
   readonly device: DeviceRecord;
   readonly state: RelayAgentActivityState | null;
@@ -176,26 +158,20 @@ export function notificationForState(input: {
   };
 }
 
-/**
- * What one publication sends to one device: a Live Activity update or end when the device has a
- * card, otherwise an alert push for each published state that warrants one.
- */
+/** What one change sends to one device: its card's next state, and an alert per thread that warrants one. */
 export function chooseDeliveries(input: {
   readonly device: DeviceRecord;
   readonly aggregate: RelayAgentActivityAggregateState | null;
   readonly states: ReadonlyArray<RelayAgentActivityState | null>;
   readonly nowMs: number;
-  readonly replay?: boolean;
 }): ReadonlyArray<LiveActivityDelivery | PushDelivery> {
   if (input.device.platform !== "ios") return [];
-  const liveActivity = chooseLiveActivityDelivery(input);
-  if (liveActivity === "suppressed") return [];
-  if (liveActivity !== null) return [liveActivity];
-  if (input.replay) return [];
-  return input.states.flatMap((state) => {
+  const card = chooseLiveActivityDelivery(input);
+  const alerts = input.states.flatMap((state) => {
     const push = notificationForState({ device: input.device, state, nowMs: input.nowMs });
     return push === null ? [] : [push];
   });
+  return card === null ? alerts : [card, ...alerts];
 }
 
 export function isPermanentTokenFailure(result: {

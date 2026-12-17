@@ -11,7 +11,9 @@ import * as Redacted from "effect/Redacted";
 import { HEARTBEAT_INTERVAL_MS, Publisher, type ShellView } from "./activity.ts";
 import { makeApnsSender } from "./apns.ts";
 import { Bridge, type BridgeLog } from "./bridge.ts";
+import { unreadThreadIds } from "./attention.ts";
 import { makeHttpHandler } from "./http.ts";
+import { makeRequestReader } from "./request.ts";
 import { startShellSource } from "./t3Shell.ts";
 
 const PASS_DEBOUNCE_MS = 300;
@@ -60,7 +62,17 @@ function main() {
     environment,
     originOverride: process.env.CXCODE_APNS_ORIGIN?.trim() || undefined,
   });
-  const bridge = new Bridge({ stateFile, apns, log, now: Date.now });
+  const t3 = {
+    baseUrl: process.env.CXCODE_T3_URL?.trim() || "http://127.0.0.1:3773",
+    token: required("CXCODE_T3_READ_TOKEN"),
+  };
+  const bridge = new Bridge({
+    stateFile,
+    apns,
+    log,
+    now: Date.now,
+    readRequest: makeRequestReader(t3),
+  });
   const publisher = new Publisher(
     Date.now(),
     bridge.restoredPublisher(),
@@ -74,7 +86,8 @@ function main() {
     passTimer = null;
     if (view === null) return;
     const publications = publisher.pass(view, Date.now());
-    void bridge.publish(publications, publisher.snapshot()).catch((error: unknown) => {
+    const unread = unreadThreadIds(view, Date.now());
+    void bridge.publish(publications, publisher.snapshot(), unread).catch((error: unknown) => {
       log.warn("publish failed", { error: error instanceof Error ? error.message : String(error) });
     });
     const deadline = publisher.nextDeadline();
@@ -87,8 +100,7 @@ function main() {
   };
 
   const shell = startShellSource({
-    baseUrl: process.env.CXCODE_T3_URL?.trim() || "http://127.0.0.1:3773",
-    token: required("CXCODE_T3_READ_TOKEN"),
+    ...t3,
     log,
     onView: (next) => {
       view = next;

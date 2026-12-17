@@ -17,6 +17,7 @@ import type {
   ApnsLiveActivityAlert,
   ApnsNotificationPayload,
 } from "../../agentActivity/apnsDeliveryJobs.ts";
+import type { RequestAlert } from "./request.ts";
 
 export interface ApnsSettings {
   readonly teamId: string;
@@ -37,7 +38,7 @@ export interface DeliveryResult {
 export interface ApnsSender {
   readonly sendLiveActivity: (input: {
     readonly token: string;
-    readonly event: "update" | "end";
+    readonly event: "start" | "update" | "end";
     readonly aggregate: RelayAgentActivityAggregateState | null;
     readonly alert: ApnsLiveActivityAlert | null;
     readonly nowMs: number;
@@ -45,9 +46,54 @@ export interface ApnsSender {
   readonly sendPush: (input: {
     readonly token: string;
     readonly notification: ApnsNotificationPayload;
+    /** The request behind a wait: what it asks, and the buttons that answer it. */
+    readonly request?: RequestAlert | null;
     readonly nowMs: number;
   }) => Promise<DeliveryResult>;
   readonly close: () => Promise<void>;
+}
+
+type Aps = { readonly aps: Record<string, unknown> } & Record<string, unknown>;
+
+/** The relay never starts a card remotely; expo-widgets' attributes are its LiveActivityAttributes. */
+function startPayload(payload: unknown, input: { readonly alert: ApnsLiveActivityAlert | null }) {
+  const { aps, ...rest } = payload as Aps;
+  return {
+    ...rest,
+    aps: {
+      ...aps,
+      event: "start",
+      "attributes-type": "LiveActivityAttributes",
+      attributes: {},
+      "input-push-token": 1,
+      // No sound: the thread's own alert push rings, when he asked for one.
+      alert: input.alert ?? { title: "CX Code", body: "Needs you" },
+    },
+  };
+}
+
+function withRequest<R extends { readonly payload: unknown }>(
+  push: R,
+  input: { readonly notification: ApnsNotificationPayload; readonly request?: RequestAlert | null },
+): R {
+  const { request, notification } = input;
+  if (!request) return push;
+  const payload = push.payload as Aps & { readonly body: Record<string, unknown> };
+  return {
+    ...push,
+    payload: {
+      ...payload,
+      aps: {
+        ...payload.aps,
+        alert: { title: notification.title, subtitle: notification.body, body: request.body },
+        ...(request.category === null ? {} : { category: request.category }),
+      },
+      body: {
+        ...payload.body,
+        ...(request.answer === null ? {} : { cxAnswer: request.answer }),
+      },
+    },
+  };
 }
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -177,6 +223,17 @@ export function makeApnsSender(settings: ApnsSettings): ApnsSender {
                     event: "update",
                     state: input.aggregate,
                   });
+          if (request !== null && input.event === "start") {
+            return yield* apns.sendLiveActivityRequest({
+              credentials,
+              request: {
+                ...request,
+                priority: "10",
+                payload: startPayload(request.payload, input),
+              },
+              issuedAtUnixSeconds: nowEpochSeconds,
+            });
+          }
           if (request === null) return { ok: false, status: 0, reason: "update without content" };
           return yield* apns.sendLiveActivityRequest({
             credentials,
@@ -191,10 +248,13 @@ export function makeApnsSender(settings: ApnsSettings): ApnsSender {
           const apns = yield* ApnsClient.ApnsClient;
           return yield* apns.sendPushNotificationRequest({
             credentials,
-            request: apns.makePushNotificationRequest({
-              token: input.token,
-              notification: input.notification,
-            }),
+            request: withRequest(
+              apns.makePushNotificationRequest({
+                token: input.token,
+                notification: input.notification,
+              }),
+              input,
+            ),
             issuedAtUnixSeconds: Math.floor(input.nowMs / 1_000),
           });
         }),

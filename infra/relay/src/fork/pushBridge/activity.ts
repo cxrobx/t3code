@@ -16,6 +16,8 @@ import {
 } from "@t3tools/shared/agentAwareness";
 import * as DateTime from "effect/DateTime";
 
+import type { WaitRef } from "./request.ts";
+
 const DETAIL_MAX_LENGTH = 160;
 const REDACTED_FAILURE_DETAIL = "The agent run failed.";
 // The server confirms a removal or completion this long before publishing it: a run can end
@@ -28,6 +30,7 @@ export interface DesiredThread {
   readonly state: RelayAgentActivityState | null;
   /** The request the state waits on, the thread's own or a child's. */
   readonly waitRequestId: string | null;
+  readonly wait: WaitRef | null;
   readonly latestRunId: string | null;
   /** Completed after the bridge started, so a first publish may announce it. */
   readonly terminalSinceStart: boolean;
@@ -106,12 +109,16 @@ function topLevelThreadId(
   return current?.id ?? null;
 }
 
+interface ChildRequest extends SubagentRequestAwareness {
+  readonly child: OrchestrationV2ThreadShell;
+}
+
 /** The newest user-only wait of a subagent or side chat below each top-level thread. */
 function pendingSubagentRequests(
   threads: ReadonlyArray<OrchestrationV2ThreadShell>,
-): ReadonlyMap<ThreadId, SubagentRequestAwareness> {
+): ReadonlyMap<ThreadId, ChildRequest> {
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
-  const pending = new Map<ThreadId, SubagentRequestAwareness>();
+  const pending = new Map<ThreadId, ChildRequest>();
   for (const child of threads) {
     if (child.archivedAt !== null) continue;
     const wait = subagentUserWait(child);
@@ -124,6 +131,7 @@ function pendingSubagentRequests(
         requestId: wait.id,
         updatedAt: child.updatedAt,
         waitsForInput: wait.waitsForInput,
+        child,
       });
     }
   }
@@ -145,6 +153,13 @@ export function desiredThreads(view: ShellView, startedAtMs: number): Map<Thread
     const childDrivesWait =
       pendingSubagentRequest !== null && raw?.phase !== projectThreadAwarenessV2(input)?.phase;
     const ownRequest = thread.pendingRuntimeRequest;
+    // A wait can also be on work only the user can finish, which has no request to answer.
+    const asking = childDrivesWait ? pendingSubagentRequest.child : thread;
+    const asked = asking.pendingRuntimeRequest;
+    const wait =
+      asked !== null && asked.kind !== "auth_refresh"
+        ? { threadId: asking.id, requestId: asked.id, userOnly: asked.userOnly === true }
+        : null;
     const state = snoozedCompletion(thread, raw) ? null : sanitizeState(raw);
     const unsettled =
       thread.settledOverride === "settled"
@@ -160,6 +175,7 @@ export function desiredThreads(view: ShellView, startedAtMs: number): Map<Thread
         : ownRequest !== null && ownRequest.kind !== "auth_refresh"
           ? ownRequest.id
           : null,
+      wait,
       latestRunId: thread.latestRunId,
       terminalSinceStart: completedAtMs !== null && completedAtMs > startedAtMs,
       unsettledCompletion: unsettled?.phase === "completed" ? unsettled : null,
@@ -188,6 +204,7 @@ const isTerminal = (phase: string | undefined) => phase === "completed" || phase
 export interface Publication {
   readonly threadId: ThreadId;
   readonly state: RelayAgentActivityState | null;
+  readonly wait?: WaitRef | null;
 }
 
 export interface PublisherSnapshot {
@@ -326,7 +343,11 @@ export class Publisher {
     if (isWorking(published?.phase)) this.heartbeatDue.set(threadId, false);
     else this.heartbeatDue.delete(threadId);
     this.published.set(threadId, identity);
-    return { threadId, state: published };
+    return {
+      threadId,
+      state: published,
+      wait: isWaiting(published?.phase) ? (next?.wait ?? null) : null,
+    };
   }
 
   private forget(threadId: ThreadId): void {

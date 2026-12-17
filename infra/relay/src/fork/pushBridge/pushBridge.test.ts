@@ -17,11 +17,13 @@ import * as DateTime from "effect/DateTime";
 import * as Redacted from "effect/Redacted";
 
 import { CONFIRM_DELAY_MS, Publisher, type ShellView } from "./activity.ts";
+import { attentionAggregate, unreadThreadIds } from "./attention.ts";
 import { makeApnsSender, type ApnsSender } from "./apns.ts";
 import { Bridge } from "./bridge.ts";
 import { chooseDeliveries, type DeviceRecord } from "./delivery.ts";
 import { makeHttpHandler } from "./http.ts";
 import { decodeApnsKey } from "./main.ts";
+import { describeRequest } from "./request.ts";
 
 const environmentId = EnvironmentId.make("env-1");
 const projectId = ProjectId.make("project-1");
@@ -67,6 +69,8 @@ const preferences: RelayAgentAwarenessPreferences = {
   notifyOnFailure: true,
 };
 
+const none: ReadonlySet<string> = new Set();
+
 describe("push bridge publisher", () => {
   it("publishes a running thread once and skips unchanged passes", () => {
     const publisher = new Publisher(START);
@@ -108,7 +112,7 @@ describe("push bridge publisher", () => {
     publisher.pass(view(thread("a")), START + 2_000);
     expect(publisher.pass(view(), START + 3_000)).toEqual([]);
     expect(publisher.pass(view(), START + 3_000 + CONFIRM_DELAY_MS)).toEqual([
-      { threadId: ThreadId.make("a"), state: null },
+      { threadId: ThreadId.make("a"), state: null, wait: null },
     ]);
     expect(publisher.pass(view(), START + 20_000)).toEqual([]);
   });
@@ -217,6 +221,126 @@ describe("push bridge delivery choice", () => {
   });
 });
 
+describe("what the card shows", () => {
+  const row = (threadId: string, phase: "running" | "completed" | "waiting_for_input") => ({
+    environmentId,
+    threadId: ThreadId.make(threadId),
+    projectTitle: "Project",
+    threadTitle: threadId,
+    modelTitle: "gpt-5",
+    headline: "",
+    phase,
+    updatedAt: iso(START),
+    deepLink: `/threads/env-1/${threadId}`,
+  });
+
+  it("is absent while threads only work or their results were read", () => {
+    expect(
+      attentionAggregate([row("a", "running"), row("b", "completed")], none, START),
+    ).toBeNull();
+  });
+
+  it("lists waits before unread results and leaves working threads out", () => {
+    const card = attentionAggregate(
+      [row("a", "running"), row("b", "completed"), row("c", "waiting_for_input")],
+      new Set(["b"]),
+      START,
+    );
+    expect(card?.activities.map((activity) => activity.threadId)).toEqual(["c", "b"]);
+    expect(card?.activeCount).toBe(1);
+  });
+
+  it("calls a result unread until the thread is opened after it", () => {
+    const done = { latestRunCompletedAt: at(START), latestUserAuthoredMessageAt: at(START - 9) };
+    const unread = unreadThreadIds(
+      view(
+        thread("read", { ...done, lastVisitedAt: at(START + 1) }),
+        thread("unread", { ...done, lastVisitedAt: at(START - 1) }),
+        thread("never-opened", { ...done, lastVisitedAt: null }),
+        thread("scheduled", { latestRunCompletedAt: at(START), lastVisitedAt: null }),
+      ),
+      START + 2,
+    );
+    expect([...unread]).toEqual(["unread", "never-opened"]);
+  });
+});
+
+describe("answering from a notification", () => {
+  const wait = { threadId: "a", requestId: "req-1", userOnly: false };
+  const requestId = RuntimeRequestId.make("req-1");
+  const approval = (detail: string) =>
+    describeRequest(
+      {
+        approvals: [
+          {
+            requestId,
+            requestKind: "command",
+            createdAt: iso(START),
+            detail,
+            responseCapability: "live",
+          },
+        ],
+        userInputs: [],
+      },
+      wait,
+    );
+
+  it("offers Approve only for a command the notification shows whole", () => {
+    expect(approval("git push origin main")?.category).toBe("cx_approval");
+    expect(approval(`echo ${"x".repeat(700)} && rm -rf ~`)).toMatchObject({
+      category: null,
+      answer: null,
+    });
+    expect(approval("ls\n".repeat(20))?.answer).toBeNull();
+    expect(approval("rm \u202Etxt.evil")?.answer).toBeNull();
+  });
+
+  const question = (overrides: object) =>
+    describeRequest(
+      {
+        approvals: [],
+        userInputs: [
+          {
+            requestId,
+            createdAt: iso(START),
+            responseCapability: "live",
+            dismissible: false,
+            questions: [
+              {
+                id: "q",
+                header: "Color",
+                question: "Which color?",
+                options: [
+                  { label: "Red", description: "r" },
+                  { label: "Blue", description: "b", value: "blue" },
+                ],
+                multiSelect: false,
+                ...overrides,
+              },
+            ],
+          },
+        ],
+      },
+      wait,
+    );
+
+  it("numbers the options and carries their exact values", () => {
+    expect(question({})).toEqual({
+      body: "Which color?\n1. Red\n2. Blue",
+      category: "cx_question_2_reply",
+      answer: {
+        kind: "question",
+        threadId: "a",
+        requestId: "req-1",
+        questionId: "q",
+        options: ["Red", "blue"],
+      },
+    });
+    expect(question({ allowCustomAnswer: false })?.category).toBe("cx_question_2");
+    expect(question({ multiSelect: true })?.answer).toBeNull();
+  });
+});
+
 describe("push bridge API", () => {
   const token = "t".repeat(40);
 
@@ -318,6 +442,17 @@ describe("push bridge end to end", () => {
       apns,
       log: { info: () => {}, warn: () => {} },
       now: () => now,
+      readRequest: async (wait) => ({
+        body: "Which one?\n1. Red",
+        category: "cx_question_1",
+        answer: {
+          kind: "question",
+          threadId: wait.threadId,
+          requestId: wait.requestId,
+          questionId: "q",
+          options: ["Red"],
+        },
+      }),
     });
     const publisher = new Publisher(START);
     try {
@@ -335,11 +470,12 @@ describe("push bridge end to end", () => {
         platform: "ios",
         iosMajorVersion: 26,
         pushToken: "c".repeat(64),
+        pushToStartToken: "d".repeat(64),
         preferences,
       });
       await bridge.registerLiveActivity({ deviceId: "duo", activityPushToken: "b".repeat(64) });
 
-      await bridge.publish(publisher.pass(view(thread("a")), now), publisher.snapshot());
+      await bridge.publish(publisher.pass(view(thread("a")), now), publisher.snapshot(), none);
       now += 20_000;
       const waiting = thread("a", {
         pendingRuntimeRequest: {
@@ -349,38 +485,58 @@ describe("push bridge end to end", () => {
         },
         updatedAt: at(now - 1_000),
       });
-      await bridge.publish(publisher.pass(view(waiting), now), publisher.snapshot());
+      await bridge.publish(publisher.pass(view(waiting), now), publisher.snapshot(), none);
 
       const liveActivity = received.filter((r) => r.headers["apns-push-type"] === "liveactivity");
       const alerts = received.filter((r) => r.headers["apns-push-type"] === "alert");
-      expect(liveActivity).toHaveLength(2);
       for (const request of received) {
-        expect(request.headers[":path"]).toMatch(/^\/3\/device\/[abc]{64}$/);
+        expect(request.headers[":path"]).toMatch(/^\/3\/device\/[abcd]{64}$/);
         expect(String(request.headers.authorization)).toMatch(/^bearer [\w-]+\.[\w-]+\.[\w-]+$/);
       }
-      expect(liveActivity[0]?.headers["apns-topic"]).toBe("app.cxcode.push-type.liveactivity");
-      const last = liveActivity[1]?.body as {
+      type Card = {
         aps: { event: string; alert?: unknown; "content-state": { name: string; props: string } };
       };
-      expect(last.aps.event).toBe("update");
-      expect(last.aps.alert).toEqual({
-        title: "Thread a",
-        body: "Input: Project",
-        sound: "default",
+      const cards = liveActivity.map((request) => request.body as Card);
+      // The running thread ends the Duo's card; the wait starts one where iOS allows it.
+      expect(cards.map((card) => card.aps.event)).toEqual(["end", "start"]);
+      expect(liveActivity[1]?.headers[":path"]).toBe(`/3/device/${"d".repeat(64)}`);
+      expect(liveActivity[1]?.headers["apns-topic"]).toBe("app.cxcode.push-type.liveactivity");
+      expect(cards[1]?.aps).toMatchObject({
+        "attributes-type": "LiveActivityAttributes",
+        attributes: {},
+        alert: { title: "Thread a", body: "Input: Project" },
       });
-      expect(last.aps["content-state"].name).toBe("AgentActivity");
-      expect(JSON.parse(last.aps["content-state"].props)).toMatchObject({
+      expect(cards[1]?.aps["content-state"].name).toBe("AgentActivity");
+      expect(JSON.parse(cards[1]!.aps["content-state"].props)).toMatchObject({
         activeCount: 1,
         activities: [{ threadId: "a", phase: "waiting_for_input", status: "Input" }],
       });
-      // The iPad has no card, so it gets the fallback alert, on the app's own topic.
-      expect(alerts).toHaveLength(1);
+      // Both devices get the alert, with or without a card, and it carries the answer buttons.
+      expect(alerts).toHaveLength(2);
       expect(alerts[0]?.headers["apns-topic"]).toBe("app.cxcode");
-      expect(alerts[0]?.headers[":path"]).toBe(`/3/device/${"c".repeat(64)}`);
       expect(alerts[0]?.body).toMatchObject({
-        aps: { alert: { title: "Thread a", body: "Input: Project" }, "thread-id": "env-1/a" },
-        body: { environmentId: "env-1", threadId: "a", deepLink: "/threads/env-1/a" },
+        aps: {
+          alert: { title: "Thread a", subtitle: "Input: Project", body: "Which one?\n1. Red" },
+          category: "cx_question_1",
+          sound: "default",
+          "thread-id": "env-1/a",
+        },
+        body: {
+          environmentId: "env-1",
+          threadId: "a",
+          deepLink: "/threads/env-1/a",
+          cxAnswer: { requestId: "req-1", options: ["Red"] },
+        },
       });
+
+      // A retitle republishes the same wait: no second alert and, with the start pending, no card.
+      const before = received.length;
+      await bridge.publish(
+        publisher.pass(view({ ...waiting, title: "Renamed" }), now),
+        publisher.snapshot(),
+        none,
+      );
+      expect(received).toHaveLength(before);
     } finally {
       await apns.close();
       apnsServer.close();

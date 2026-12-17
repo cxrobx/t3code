@@ -13,12 +13,15 @@ import type {
 import * as Schema from "effect/Schema";
 
 import { makeAggregateState } from "../../agentActivity/agentActivityAggregate.ts";
-import {
-  isExpiredAgentActivityState,
-  isTerminalPhase,
-} from "../../agentActivity/agentActivityPayloads.ts";
-import type { PublisherSnapshot } from "./activity.ts";
+import { isExpiredAgentActivityState } from "../../agentActivity/agentActivityPayloads.ts";
+import type { Publication, PublisherSnapshot } from "./activity.ts";
 import type { ApnsSender, DeliveryResult } from "./apns.ts";
+import {
+  attentionAggregate,
+  attentionKeys,
+  isWaitingPhase,
+  type CardAggregate,
+} from "./attention.ts";
 import {
   chooseDeliveries,
   isPermanentTokenFailure,
@@ -26,9 +29,9 @@ import {
   type LiveActivityDelivery,
   type PushDelivery,
 } from "./delivery.ts";
+import type { RequestAlert, WaitRef } from "./request.ts";
 
-// The relay's TERMINAL_AGENT_ACTIVITY_DISPLAY_TTL_MS: an idle card is ended once its finished rows age out.
-const IDLE_CARD_AFTER_MS = 15 * 60 * 1_000;
+const MAX_REMEMBERED_WAITS = 200;
 
 interface PersistedState {
   readonly version: 1;
@@ -52,6 +55,8 @@ export interface BridgeOptions {
   readonly apns: ApnsSender;
   readonly log: BridgeLog;
   readonly now: () => number;
+  /** Reads what a wait asks; without it, or when it fails, the alert only opens the thread. */
+  readonly readRequest?: (wait: WaitRef) => Promise<RequestAlert | null>;
 }
 
 const tokenSuffix = (token: string) => token.slice(-6);
@@ -60,6 +65,9 @@ export class Bridge {
   private devices: Map<string, DeviceRecord>;
   private rows: Map<string, RelayAgentActivityState>;
   private publisherSnapshot: PublisherSnapshot | null;
+  /** Null until the first shell view, so a restart never ends a card it knows nothing about. */
+  private unread: ReadonlySet<string> | null = null;
+  private readonly alertedWaits = new Set<string>();
   private queue: Promise<void> = Promise.resolve();
   private readonly options: BridgeOptions;
 
@@ -106,16 +114,23 @@ export class Bridge {
     NodeFS.renameSync(temp, file);
   }
 
-  private aggregate(terminalState: RelayAgentActivityState | null = null) {
-    return makeAggregateState({
-      activeStates: [...this.rows.values()],
-      terminalState,
-      nowMs: this.options.now(),
-    });
+  /** Everything active, for the Home Screen widget. */
+  snapshot(): RelayAgentActivitySnapshotResponse {
+    return {
+      aggregate: makeAggregateState({
+        activeStates: [...this.rows.values()],
+        terminalState: null,
+        nowMs: this.options.now(),
+      }),
+    };
   }
 
-  snapshot(): RelayAgentActivitySnapshotResponse {
-    return { aggregate: this.aggregate() };
+  private card(): CardAggregate | null {
+    return attentionAggregate(
+      [...this.rows.values()],
+      this.unread ?? new Set(),
+      this.options.now(),
+    );
   }
 
   deviceCount(): number {
@@ -141,6 +156,12 @@ export class Bridge {
         platform: payload.platform,
         appVersion: payload.appVersion ?? null,
         pushToken,
+        pushToStartToken:
+          (payload.platform === "ios" ? payload.pushToStartToken : undefined) ??
+          existing?.pushToStartToken ??
+          null,
+        pendingCard: existing?.pendingCard ?? null,
+        shownKeys: existing?.shownKeys ?? [],
         preferences: payload.preferences,
         updatedAt: now,
         liveActivity: existing?.liveActivity ?? null,
@@ -149,6 +170,7 @@ export class Bridge {
       this.options.log.info("device registered", {
         deviceId: payload.deviceId,
         hasPushToken: pushToken !== null,
+        startsCards: this.devices.get(payload.deviceId)?.pushToStartToken != null,
         liveActivitiesEnabled: payload.preferences.liveActivitiesEnabled,
         notificationsEnabled: payload.preferences.notificationsEnabled,
       });
@@ -188,6 +210,7 @@ export class Bridge {
         (current?.activityPushToken === payload.activityPushToken ? current.armedAt : null) ?? now;
       this.devices.set(payload.deviceId, {
         ...device,
+        pendingCard: null,
         liveActivity: {
           activityPushToken: payload.activityPushToken,
           armedAt,
@@ -200,64 +223,94 @@ export class Bridge {
       this.options.log.info("live activity registered", {
         deviceId: payload.deviceId,
         token: tokenSuffix(payload.activityPushToken),
+        ...(device.pendingCard
+          ? { afterStartMs: this.options.now() - Date.parse(device.pendingCard.startedAt) }
+          : {}),
       });
       await this.replay(payload.deviceId);
     });
   }
 
-  /** Stores a pass's publications as rows, then fans them out to every device once. */
+  /**
+   * Stores a pass's publications as rows, then fans out to every device: the card follows what is
+   * waiting or unread, and each publication that warrants one sends its own alert.
+   */
   publish(
-    publications: ReadonlyArray<{
-      readonly threadId: string;
-      readonly state: RelayAgentActivityState | null;
-    }>,
+    publications: ReadonlyArray<Publication>,
     publisher: PublisherSnapshot,
+    unread: ReadonlySet<string>,
   ): Promise<void> {
     return this.serial(async () => {
       this.publisherSnapshot = publisher;
-      if (publications.length === 0) {
-        this.save();
-        return;
-      }
+      this.unread = unread;
       for (const { threadId, state } of publications) {
         if (state === null) this.rows.delete(threadId);
         else this.rows.set(threadId, state);
       }
-      const terminal = publications
-        .map((publication) => publication.state)
-        .filter(
-          (state): state is RelayAgentActivityState => state !== null && isTerminalPhase(state),
-        )
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-      const aggregate = this.aggregate(terminal ?? null);
-      this.save();
-      for (const device of this.devices.values()) {
-        const deliveries = chooseDeliveries({
-          device,
-          aggregate,
-          states: publications.map((publication) => publication.state),
-          nowMs: this.options.now(),
-        });
-        for (const delivery of deliveries) await this.deliver(device.deviceId, delivery);
-      }
+      if (publications.length > 0) this.save();
+      const alerting = publications.filter((publication) => this.isNewWait(publication));
+      await this.fanOut(alerting);
     });
   }
 
-  /** Repaints one device from the current rows, without alerting. */
+  /** A retitled thread is published again; the same request must not ring twice. */
+  private isNewWait({ state, wait }: Publication): boolean {
+    if (!isWaitingPhase(state?.phase) || !wait) return true;
+    if (this.alertedWaits.has(wait.requestId)) return false;
+    this.alertedWaits.add(wait.requestId);
+    if (this.alertedWaits.size > MAX_REMEMBERED_WAITS) {
+      this.alertedWaits.delete(this.alertedWaits.values().next().value!);
+    }
+    return true;
+  }
+
+  private async fanOut(publications: ReadonlyArray<Publication>): Promise<void> {
+    const requests = new Map<string, Promise<RequestAlert | null>>();
+    for (const device of this.devices.values()) {
+      const deliveries = chooseDeliveries({
+        device,
+        aggregate: this.card(),
+        states: publications.map((publication) => publication.state),
+        nowMs: this.options.now(),
+      });
+      for (const delivery of deliveries) {
+        if (delivery.kind !== "push_notification") {
+          await this.deliver(device.deviceId, delivery);
+          continue;
+        }
+        const { threadId } = delivery.notification;
+        const wait = publications.find((publication) => publication.threadId === threadId)?.wait;
+        if (wait && !requests.has(threadId)) requests.set(threadId, this.describe(wait));
+        await this.deliver(device.deviceId, delivery, (await requests.get(threadId)) ?? null);
+      }
+    }
+  }
+
+  private async describe(wait: WaitRef): Promise<RequestAlert | null> {
+    try {
+      return (await this.options.readRequest?.(wait)) ?? null;
+    } catch (error) {
+      this.options.log.warn("could not read the request behind an alert", {
+        error: (error instanceof Error ? error.message : String(error)).slice(0, 200),
+      });
+      return null;
+    }
+  }
+
+  /** Brings one device's card up to date, without alerting. */
   private async replay(deviceId: string): Promise<void> {
     const device = this.devices.get(deviceId);
-    if (device === undefined) return;
+    if (device === undefined || this.unread === null) return;
     const deliveries = chooseDeliveries({
       device,
-      aggregate: this.aggregate(),
+      aggregate: this.card(),
       states: [],
       nowMs: this.options.now(),
-      replay: true,
     });
     for (const delivery of deliveries) await this.deliver(deviceId, delivery);
   }
 
-  /** Drops expired rows and ends cards that have had nothing to show for a while. */
+  /** Drops expired rows and takes results that aged out off the cards. */
   sweep(): Promise<void> {
     return this.serial(async () => {
       const nowMs = this.options.now();
@@ -269,20 +322,14 @@ export class Bridge {
         }
       }
       if (changed) this.save();
-      if (this.aggregate() !== null) return;
-      for (const device of this.devices.values()) {
-        const card = device.liveActivity;
-        if (!card?.activityPushToken) continue;
-        const lastMs = Date.parse(card.lastDeliveryAt ?? card.armedAt ?? device.updatedAt);
-        if (!Number.isNaN(lastMs) && nowMs - lastMs < IDLE_CARD_AFTER_MS) continue;
-        await this.replay(device.deviceId);
-      }
+      for (const deviceId of this.devices.keys()) await this.replay(deviceId);
     });
   }
 
   private async deliver(
     deviceId: string,
     delivery: LiveActivityDelivery | PushDelivery,
+    request: RequestAlert | null = null,
   ): Promise<void> {
     const nowMs = this.options.now();
     let result: DeliveryResult;
@@ -290,22 +337,18 @@ export class Bridge {
       result = await this.options.apns.sendPush({
         token: delivery.token,
         notification: delivery.notification,
+        request,
         nowMs,
       });
     } else {
-      const device = this.devices.get(deviceId);
-      // A contentless end must not retire a card that newer work now owns.
-      if (
-        delivery.kind === "live_activity_end" &&
-        delivery.aggregate === null &&
-        device?.preferences.liveActivitiesEnabled !== false &&
-        this.aggregate() !== null
-      ) {
-        return;
-      }
       result = await this.options.apns.sendLiveActivity({
         token: delivery.token,
-        event: delivery.kind === "live_activity_end" ? "end" : "update",
+        event:
+          delivery.kind === "live_activity_end"
+            ? "end"
+            : delivery.kind === "live_activity_start"
+              ? "start"
+              : "update",
         aggregate: delivery.aggregate,
         alert: delivery.alert,
         nowMs,
@@ -317,15 +360,23 @@ export class Bridge {
       token: tokenSuffix(delivery.token),
       status: result.status,
       ...(result.reason ? { reason: result.reason } : {}),
-      ...(delivery.kind !== "push_notification" && delivery.alert ? { alerted: true } : {}),
+      ...(delivery.kind === "push_notification" ? { category: request?.category ?? null } : {}),
     });
     const device = this.devices.get(deviceId);
     if (device === undefined) return;
     const at = new Date(nowMs).toISOString();
-    if (result.ok && delivery.kind !== "push_notification") {
+    if (result.ok && delivery.kind === "live_activity_start") {
+      this.devices.set(deviceId, {
+        ...device,
+        pendingCard: { startedAt: at },
+        shownKeys: delivery.aggregate ? attentionKeys(delivery.aggregate) : [],
+      });
+      this.save();
+    } else if (result.ok && delivery.kind !== "push_notification") {
       const card = device.liveActivity;
       this.devices.set(deviceId, {
         ...device,
+        shownKeys: delivery.aggregate ? attentionKeys(delivery.aggregate) : [],
         liveActivity: {
           activityPushToken:
             delivery.kind === "live_activity_end" ? null : (card?.activityPushToken ?? null),
@@ -341,12 +392,14 @@ export class Bridge {
         deviceId,
         delivery.kind === "push_notification"
           ? { ...device, pushToken: device.pushToken === delivery.token ? null : device.pushToken }
-          : {
-              ...device,
-              liveActivity: device.liveActivity
-                ? { ...device.liveActivity, activityPushToken: null, armedAt: null, endedAt: at }
-                : null,
-            },
+          : delivery.kind === "live_activity_start"
+            ? { ...device, pushToStartToken: null }
+            : {
+                ...device,
+                liveActivity: device.liveActivity
+                  ? { ...device.liveActivity, activityPushToken: null, armedAt: null, endedAt: at }
+                  : null,
+              },
       );
       this.save();
     }
