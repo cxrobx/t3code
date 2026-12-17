@@ -1,0 +1,3 @@
+# file|text that must still be there after an upstream merge (one line per patch hook)
+apps/mobile/app.config.ts|applyForkConfig(config, repoEnv)
+apps/mobile/src/features/threads/ThreadRouteScreen.tsx|useForkSideChatsRow(routeThreadIdentity)

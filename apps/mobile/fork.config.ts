@@ -1,0 +1,41 @@
+import type { ExpoConfig } from "expo/config";
+
+/**
+ * CX fork: build identity for a personal, unofficial build of this app.
+ *
+ * Every fork-only build setting lives here so upstream merges touch one line of app.config.ts.
+ * It does nothing unless CXFORK_IOS_BUNDLE_ID is set, so upstream's config tests and builds are
+ * unchanged. fork/build-ios.sh sets the values from fork/cx.env.
+ */
+const UPSTREAM_BUNDLE_ID = /com\.t3tools\.t3code(?:\.dev|\.preview)?/g;
+
+export function applyForkConfig(
+  config: ExpoConfig,
+  env: Readonly<Record<string, string | undefined>>,
+): ExpoConfig {
+  const bundleId = env.CXFORK_IOS_BUNDLE_ID?.trim();
+  if (!bundleId) return config;
+  const teamId = env.CXFORK_APPLE_TEAM_ID?.trim();
+  if (!teamId)
+    throw new Error("CXFORK_APPLE_TEAM_ID is required when CXFORK_IOS_BUNDLE_ID is set.");
+
+  // Every upstream identifier (app, widgets, share extension, app group, keychain group) is derived
+  // from the bundle ID, so one rewrite moves them all to identifiers this team can sign.
+  const rewritten = JSON.parse(
+    JSON.stringify(config).replace(UPSTREAM_BUNDLE_ID, bundleId),
+  ) as ExpoConfig;
+
+  return {
+    ...rewritten,
+    name: env.CXFORK_APP_NAME?.trim() || rewritten.name,
+    // Upstream's Expo OTA updates would replace this build's JavaScript with the official bundle,
+    // silently undoing the fork's patches.
+    updates: { ...rewritten.updates, enabled: false },
+    ios: {
+      ...rewritten.ios,
+      appleTeamId: teamId,
+      // The official domains' apple-app-site-association files only list the official app.
+      associatedDomains: [],
+    },
+  };
+}

@@ -1,0 +1,59 @@
+# CX fork
+
+An unofficial personal build of the T3 Code iOS app (`apps/mobile`), installed as **CX Code**
+(`app.cxcode`) on the iPhone Duo next to the official app. It is not affiliated with T3 Tools
+(see [TRADEMARK.md](../TRADEMARK.md)); keep it a private install, never a store listing.
+
+## The patches
+
+Keep each patch's code in a fork-owned file and touch upstream files only with a small hook, so
+upstream merges rarely conflict. Every hook has a line in [patch-markers.txt](patch-markers.txt),
+and `sync.sh` fails if a merge loses one.
+
+| Patch                                                                                                                             | Fork-owned code                             | Hook in upstream files                                                |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------- |
+| Build identity: bundle ID, team, name; OTA updates off; no associated domains                                                     | `apps/mobile/fork.config.ts`, `fork/cx.env` | `apps/mobile/app.config.ts` (import plus the default export)          |
+| Side chats row shows by default and stays until you close it for that thread (upstream PR #55062 moved it behind the thread menu) | `apps/mobile/src/fork/sideChatsRow.ts`      | `apps/mobile/src/features/threads/ThreadRouteScreen.tsx` (four lines) |
+
+`fork.config.ts` does nothing unless `CXFORK_IOS_BUNDLE_ID` is set, so upstream's own config tests
+still pass. OTA updates must stay off: upstream's Expo updates would replace the fork's JavaScript
+with the official bundle and silently undo every patch.
+
+Drop a patch when upstream ships the same behavior: delete its fork-owned file, revert its hook
+and remove its marker line.
+
+## Taking upstream updates
+
+```sh
+fork/sync.sh           # merge upstream/main, reinstall deps, verify the patches
+fork/sync.sh --build   # the same, then build and install on the Duo
+```
+
+It merges (never rebases), so `main` only moves forward and pushes never need force. `git rerere`
+is on, so a conflict resolved once is replayed on the next merge. Exit codes: 0 merged and
+verified, 2 conflicts left in progress (resolve, then `git commit`), 3 checks failed (merge left
+uncommitted). The checks are `vp run check` on every file the fork changes, the mobile config
+tests, a canary that the resolved app config carries only fork identifiers with OTA off, and the
+patch markers.
+
+Upstream ships the mobile app from `main` several times a day; syncing weekly is enough.
+
+## Building
+
+`fork/build-ios.sh` runs `vp i`, `expo prebuild`, `pod install`, a signed Release `xcodebuild` for
+the Duo and a `devicectl` install. Logs and build products go to a scratch folder on cxb.
+Provisioning uses the App Store Connect API key (no Apple ID is signed in to Xcode on the mini).
+`--no-install` stops after the build.
+
+## Reduced capabilities (for now)
+
+`cx.env` turns on upstream's Personal Team mode, so the build has no widget, share extension,
+push, Sign in with Apple or App Group. Provisioning runs on the App Store Connect API key, which
+cannot create the `group.app.cxcode` App Group; that needs the developer portal once. Create it
+there, drop the two `T3CODE_IOS_PERSONAL_TEAM` lines and rebuild to get the full app back.
+
+## Notifications
+
+Push and Live Activities come from T3's relay, which only signs for the official app, so the fork
+gets none yet. The relay source is in `infra/relay` and can be self-hosted; the mini's server
+reads `T3CODE_RELAY_URL` at runtime.
