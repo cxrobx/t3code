@@ -11,6 +11,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   exit 1
 fi
 GENERATED="apps/mobile/generated-uniwind-themes.css apps/mobile/generated-uniwind-theme-names.json apps/mobile/uniwind-types.d.ts"
+WELCOME_ART="apps/mobile/assets/splash/welcome-dark.png apps/mobile/assets/splash/welcome-light.png apps/mobile/assets/welcome-motion/mark.png apps/mobile/assets/welcome-motion/light/mark.png"
 # rerere remembers how each conflict was resolved and replays it on the next merge.
 git config rerere.enabled true
 git config rerere.autoupdate true
@@ -30,6 +31,13 @@ else
         git checkout --theirs -- "$generated" && git add -- "$generated"
       fi
     done
+    # Upstream changed the welcome art: redraw the CX mark on upstream's new art.
+    if git diff --name-only --diff-filter=U | grep -qxF -f <(tr ' ' '\n' <<< "$WELCOME_ART"); then
+      uv run -q --with pillow --with numpy python3 -I fork/welcome-art.py
+      # shellcheck disable=SC2086
+      git add -- $WELCOME_ART
+      echo "Upstream changed the welcome art; redrew CX on it. Check the launch screen."
+    fi
     if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
       echo "Conflicts to resolve (merge left in progress; finish with git commit, or git merge --abort):"
       git diff --name-only --diff-filter=U | sed 's/^/  /'
