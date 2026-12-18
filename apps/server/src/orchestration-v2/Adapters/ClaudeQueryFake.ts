@@ -504,6 +504,7 @@ export interface FakeClaudeQueryOptions {
   readonly onRenameSession?: QueryHook<string>;
   readonly onStopTask?: QueryHook<string>;
   readonly onBackgroundTasks?: QueryHook<string, boolean>;
+  readonly onAskSideQuestion?: QueryHook<string, string | null>;
   readonly onForkSession?: ClaudeAdapter.ClaudeAgentSdkQueryRunnerShape["forkSession"];
   readonly mcp?: Partial<
     Pick<
@@ -869,6 +870,7 @@ export const makeFakeClaudeQueryRunner = Effect.fn("ClaudeQueryFake.make")(funct
           ? options.closeEndsStream(processIndex)
           : (options.closeEndsStream ?? true);
 
+      const onAskSideQuestion = options.onAskSideQuestion;
       const querySession: ClaudeAdapter.ClaudeAgentSdkQuerySession = {
         messages,
         offer: Effect.fn("ClaudeQueryFake.offer")(function* (message, onQueued) {
@@ -940,6 +942,12 @@ export const makeFakeClaudeQueryRunner = Effect.fn("ClaudeQueryFake.make")(funct
         ...(options.mcp?.unavailableMcpServers === undefined
           ? {}
           : { unavailableMcpServers: options.mcp.unavailableMcpServers }),
+        ...(onAskSideQuestion === undefined
+          ? {}
+          : {
+              askSideQuestion: (question: string) =>
+                onAskSideQuestion(question, controller, processIndex),
+            }),
         interrupt: Effect.suspend(() => {
           interruptCount += 1;
           return options.onInterrupt?.(controller, processIndex) ?? Effect.void;

@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
+  ProviderDriverKind,
   ProviderInstanceId,
   RuntimeRequestId,
   MessageId,
@@ -7,6 +8,8 @@ import {
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { Provider, Story, Thread } from "../testkit/story/Story.ts";
+import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import { claudeSideReplyNativeItemId } from "../src/fork/claudeSideReply.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { toolOutputImages } from "@t3tools/shared/toolOutput";
@@ -339,14 +342,36 @@ describe("Regressions: Provider Event Ingestion", () => {
       p.turnItems.find((item) => item.type === "user_message" && item.inputIntent === "steer");
     const answerOf = (p: OrchestrationV2ThreadProjection) =>
       p.turnItems.find((item) => item.id === "answer-before-steer");
+    // The quick reply to a steer is named after the steer's message.
+    const steerMessageId = "provider-event-ingestor-regressions:steer:2";
+    const sideReplyId = IdAllocator.derive.turnItemFromProviderItem({
+      driver: ProviderDriverKind.make("codex"),
+      nativeItemId: claudeSideReplyNativeItemId(steerMessageId),
+    });
+    const sideReplyAt = (p: OrchestrationV2ThreadProjection) =>
+      p.turnItems.find((item) => item.id === sideReplyId)?.ordinal;
     return story(
       Story.runningTurn(t1, "run the build"),
       Story.when(Thread.steer(t1, "Steer behind a command")),
       Story.call(Provider.steerTurn, { threadId: t1, text: "Steer behind a command" }),
       Story.succeed(Provider.steerTurn),
       Story.emit(Provider.steerUpdated(t1, { status: "pending" })),
+      Story.emit(
+        Provider.turnItem(t1, {
+          id: sideReplyId,
+          type: "assistant_message",
+          status: "completed",
+          messageId: MessageId.make("message:side-reply"),
+          text: "On it.",
+          streaming: false,
+          delivery: "async",
+        }),
+      ),
       Story.projection(t1, (p) => {
-        queuedAt = steerOf(p)?.ordinal ?? -1;
+        const steer = steerOf(p);
+        assert.equal(steer?.type === "user_message" ? steer.messageId : undefined, steerMessageId);
+        queuedAt = steer?.ordinal ?? -1;
+        assert.equal(sideReplyAt(p), queuedAt + 1);
       }),
       // The answer to the original prompt lands while the steer waits behind a command.
       Story.emit(
@@ -374,6 +399,8 @@ describe("Regressions: Provider Event Ingestion", () => {
         const steer = steerOf(p);
         assert.equal(steer?.status, "completed");
         assert.equal(steer?.ordinal, atPromptStart ? answerAt + 1 : queuedAt);
+        // The quick reply stays right after its steer.
+        assert.equal(sideReplyAt(p), (steer?.ordinal ?? -1) + 1);
       }),
       // A repeated read report moves nothing.
       Story.emit(

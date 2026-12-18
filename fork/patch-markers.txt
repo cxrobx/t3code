@@ -37,3 +37,8 @@ apps/mobile/src/features/threads/ThreadFeed.tsx|if (openForkAppLink(presentation
 apps/mobile/src/features/threads/ThreadFeed.tsx|<VoiceDraftButton
 apps/mobile/src/lib/markdownLinks.ts|/^(?:mailto|tel|cxtasks):/i
 apps/mobile/src/App.tsx|"cxcode://",
+apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts|yield* answerSteerAside({
+apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts|askClaudeSideQuestion(queryRuntime, question, signal)
+apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts|readonly askSideQuestion?: (
+apps/server/src/orchestration-v2/ProviderEventIngestor.ts|claudeSideReplyNativeItemId(input.event.messageId)
+apps/server/src/orchestration-v2/EventSink.ts|moveTurnItemToEnd?.includes(event.payload.id) === true

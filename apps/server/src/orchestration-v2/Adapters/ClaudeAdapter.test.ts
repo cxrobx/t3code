@@ -46,6 +46,7 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
+import { claudeSideReplyNativeItemId } from "../../fork/claudeSideReply.ts";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import type * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
@@ -3831,6 +3832,52 @@ describe("ClaudeAdapter skills, steering & model/selection updates", () => {
       yield* h.harness.awaitMatchingEvent(
         () => steerStatuses()["message-steer-unread"] === "completed",
       );
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect.each([
+    { name: "answers a steer aside while it waits", readFirst: false },
+    { name: "drops a side reply that arrives after Claude read the steer", readFirst: true },
+  ])("$name", ({ readFirst }) =>
+    Effect.gen(function* () {
+      const answered = yield* Deferred.make<void>();
+      const h = yield* makeClaudeHarness({
+        query: { onAskSideQuestion: () => Deferred.await(answered).pipe(Effect.as("On it.")) },
+      });
+      const turn = yield* h.startTurn("Run the slow build.");
+      const messageId = MessageId.make("message-steer-aside");
+      yield* h.steerTurn(turn, "Also run the tests.", { messageId });
+      const steerUuid = h.claude.promptUuid(1);
+      const sideReplies = () =>
+        h.harness
+          .eventsOf("turn_item.updated")
+          .flatMap((e) =>
+            e.turnItem.type === "assistant_message" && e.turnItem.delivery === "async"
+              ? [{ id: e.turnItem.id, text: e.turnItem.text }]
+              : [],
+          );
+      const readSteer = h.claude
+        .emitAndWait(F.commandLifecycle(steerUuid, "started"))
+        .pipe(
+          Effect.andThen(h.harness.awaitEventOf("steer.updated", (e) => e.status === "completed")),
+        );
+
+      if (readFirst) yield* readSteer;
+      yield* Deferred.succeed(answered, undefined);
+      if (!readFirst) {
+        yield* h.harness.awaitMatchingEvent(() => sideReplies().length > 0);
+        yield* readSteer;
+      }
+      yield* h.claude.emitAndWait(F.assistantText("Tests pass."));
+      yield* h.claude.emitAndWait(F.result({ result: "Done.", userMessageUuid: steerUuid }));
+      assert.equal((yield* h.awaitTerminal(1)).status, "completed");
+
+      // The ingestor finds the reply by this id when the steer moves to the end.
+      const id = IdAllocator.derive.turnItemFromProviderItem({
+        driver: ClaudeAdapter.CLAUDE_PROVIDER,
+        nativeItemId: claudeSideReplyNativeItemId(messageId),
+      });
+      assert.deepEqual(sideReplies(), readFirst ? [] : [{ id, text: "On it." }]);
     }).pipe(Effect.provide(layerAdapterTest)),
   );
 

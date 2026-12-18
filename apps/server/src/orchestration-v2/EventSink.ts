@@ -130,7 +130,8 @@ export interface EventSinkV2Shape {
     readonly guardPendingRequestCancellations?: boolean;
     readonly commandId?: CommandId;
     readonly events: ReadonlyArray<OrchestrationV2DomainEvent>;
-    readonly moveTurnItemToEnd?: OrchestrationV2TurnItem["id"];
+    /** CX fork: several ids, moved in this order. */
+    readonly moveTurnItemToEnd?: ReadonlyArray<OrchestrationV2TurnItem["id"]>;
   }) => Effect.Effect<ReadonlyArray<OrchestrationV2StoredEvent>, EventSinkV2Error>;
   readonly writeWithEffects: (input: {
     /**
@@ -552,7 +553,7 @@ const layerBase: Layer.Layer<
 
     const normalizeEvents = (
       events: ReadonlyArray<OrchestrationV2DomainEvent>,
-      moveTurnItemToEnd?: OrchestrationV2TurnItem["id"],
+      moveTurnItemToEnd?: ReadonlyArray<OrchestrationV2TurnItem["id"]>,
       keepStoredContextUsage = false,
     ) => {
       const runOrdinals = new Map(
@@ -574,7 +575,7 @@ const layerBase: Layer.Layer<
             const payload = yield* turnItemPositions.normalize(
               event.payload,
               event.payload.runId === null ? undefined : runOrdinals.get(event.payload.runId),
-              event.payload.id === moveTurnItemToEnd,
+              moveTurnItemToEnd?.includes(event.payload.id) === true,
             );
             return { ...event, payload };
           }),
