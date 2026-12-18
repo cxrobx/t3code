@@ -128,16 +128,17 @@ export function deriveForkRewindState(
   const working = liveRuns.some((run) => !SETTLED_RUN_STATUSES.has(run.status));
   if (!supportsConversationRollback) return { targets: new Map(), working };
   const available = forkAvailableRevertTurnCounts(projection);
-  const ordinals = new Set<number>();
-  for (const [runId, ordinal] of available) {
-    if (runId !== null) ordinals.add(ordinal);
-  }
-  if (available.has(null) && findRevertCheckpoint(projection, 0) !== undefined) ordinals.add(0);
+  const threadStart =
+    available.has(null) && findRevertCheckpoint(projection, 0) !== undefined ? 0 : undefined;
   const targets = new Map<RunId, number>();
-  for (const run of liveRuns) {
+  // Like web, a message rewinds to the end of the previous live run, not to ordinal - 1: after an
+  // earlier rewind, the run numbered one below is rolled back and the server refuses it.
+  let previous: (typeof liveRuns)[number] | null = null;
+  for (const run of [...liveRuns].sort((a, b) => a.ordinal - b.ordinal)) {
+    const target = previous === null ? threadStart : available.get(previous.id);
+    previous = run;
     if (!SETTLED_RUN_STATUSES.has(run.status)) continue;
-    const target = run.ordinal - 1;
-    if (target >= 0 && ordinals.has(target)) targets.set(run.id, target);
+    if (target !== undefined) targets.set(run.id, target);
   }
   return { targets, working };
 }

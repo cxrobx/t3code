@@ -269,6 +269,32 @@ type ForkRevertInput = {
   readonly scopeId?: NonNullable<ReturnType<typeof findRevertCheckpoint>>["scopeId"];
 };
 
+type RestoredAttachments = Awaited<ReturnType<typeof restoreMessageAttachments>>;
+
+/** Puts the message's text and restored files back in the composer and focuses it. */
+async function recallIntoComposer(
+  threadKey: string,
+  message: ForkEditableMessage,
+  restored: RestoredAttachments,
+  sourceShareId: string,
+) {
+  const records = (message.context?.records ?? []).map((record) => {
+    const fileId =
+      "attachmentId" in record ? restored.idByAttachment.get(record.attachmentId) : undefined;
+    return fileId === undefined ? record : { ...record, attachmentId: fileId };
+  });
+  const recalled = reidentifyComposerContext(forkRecalledPromptText(message.text), records, uuidv4);
+  await mergeComposerDraftContent(threadKey, {
+    text: recalled.text,
+    ...(recalled.context.records.length > 0 ? { context: recalled.context } : {}),
+    attachments: restored.attachments,
+    // Marks the merge as an import, so restored files that had no chip get one.
+    sourceShareId,
+  });
+  await flushComposerDrafts();
+  for (const listener of focusListeners.get(threadKey) ?? []) listener();
+}
+
 // Outside the component: React Compiler can't lower try/finally, and this runs from a handler.
 async function runEditFromHere(input: {
   readonly environmentId: EnvironmentId;
@@ -288,7 +314,7 @@ async function runEditFromHere(input: {
     return;
   const threadRef = scopeThreadRef(environmentId, threadId);
   setRewinding(threadKey, true);
-  let restored: Awaited<ReturnType<typeof restoreMessageAttachments>> | null = null;
+  let restored: RestoredAttachments | null = null;
   try {
     await waitForComposerDraftsLoaded();
     if (
@@ -320,26 +346,8 @@ async function runEditFromHere(input: {
           : { checkpointId: checkpoint.id, scopeId: checkpoint.scopeId }),
       }),
     );
-    const idByAttachment = restored.idByAttachment;
-    const records = (message.context?.records ?? []).map((record) => {
-      const fileId = "attachmentId" in record ? idByAttachment.get(record.attachmentId) : undefined;
-      return fileId === undefined ? record : { ...record, attachmentId: fileId };
-    });
-    const recalled = reidentifyComposerContext(
-      forkRecalledPromptText(message.text),
-      records,
-      uuidv4,
-    );
-    await mergeComposerDraftContent(threadKey, {
-      text: recalled.text,
-      ...(recalled.context.records.length > 0 ? { context: recalled.context } : {}),
-      attachments: restored.attachments,
-      // Marks the merge as an import, so restored files that had no chip get one.
-      sourceShareId: `cx-edit-from-here:${commandId}`,
-    });
+    await recallIntoComposer(threadKey, message, restored, `cx-edit-from-here:${commandId}`);
     restored = null;
-    await flushComposerDrafts();
-    for (const listener of focusListeners.get(threadKey) ?? []) listener();
     if (unrestored.length > 0) {
       Dialog.alert(
         m(msg("Some repositories were not rewound")),
@@ -355,11 +363,28 @@ async function runEditFromHere(input: {
       );
     }
   } catch (error) {
-    if (restored !== null) await discardAttachments(restored.attachments);
-    Dialog.alert(
-      m(msg("Could not edit from here")),
-      errorDisplayMessage(error, m) ?? m(msg("Please try again.")),
-    );
+    const kept = restored;
+    restored = null;
+    const reason = errorDisplayMessage(error, m) ?? m(msg("Please try again."));
+    if (kept === null) {
+      Dialog.alert(m(msg("Could not edit from here")), reason);
+      return;
+    }
+    // The thread was not rewound, so offer the message back as a new one rather than a dead end.
+    Dialog.alert(m(msg("Could not edit from here")), reason, [
+      {
+        text: m(msg("Cancel")),
+        style: "cancel",
+        onPress: () => void discardAttachments(kept.attachments),
+      },
+      {
+        text: m(msg("Edit as new message")),
+        onPress: () =>
+          void recallIntoComposer(threadKey, message, kept, `cx-edit-as-new:${uuidv4()}`).catch(
+            () => discardAttachments(kept.attachments),
+          ),
+      },
+    ]);
   } finally {
     setRewinding(threadKey, false);
   }

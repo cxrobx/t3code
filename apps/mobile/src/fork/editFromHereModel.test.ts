@@ -64,6 +64,15 @@ describe("deriveForkRewindState", () => {
     expect(forkRewindTargetForMessage(state, userMessage(3))).toBeNull();
   });
 
+  it("rewinds past an earlier rewind to the previous live run", () => {
+    const state = deriveForkRewindState(
+      projection(["completed", "completed", "completed", "rolled_back", "completed"]),
+      true,
+    );
+    expect(forkRewindTargetForMessage(state, userMessage(5))).toBe(3);
+    expect(forkRewindTargetForMessage(state, userMessage(4))).toBeNull();
+  });
+
   it("offers nothing on the open run and reports the thread as working", () => {
     const state = deriveForkRewindState(projection(["completed", "running"]), true);
     expect(state.working).toBe(true);
