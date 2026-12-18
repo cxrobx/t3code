@@ -6,6 +6,11 @@ import {
 } from "@t3tools/shared/toolOutput";
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
 import { repeatsAttachmentPrompt } from "./promptSuggestion.ts";
+import {
+  askClaudeSideQuestion,
+  claudeSideReplyNativeItemId,
+  claudeSideReplyQuestion,
+} from "../../fork/claudeSideReply.ts";
 import { claudeTaskOutputRoot, tailClaudeTaskOutput } from "./ClaudeTaskOutputTail.ts";
 import {
   dynamicToolTitle,
@@ -996,6 +1001,10 @@ export interface ClaudeAgentSdkQuerySession {
   }) => Effect.Effect<unknown, ClaudeAgentSdkQueryRunnerError>;
   /** Where Claude auto-compacts this session, or undefined with auto-compaction off. */
   readonly autoCompactThreshold?: Effect.Effect<number | undefined, ClaudeAgentSdkQueryRunnerError>;
+  /** CX fork: Claude Code's side question; null when it gave no answer. */
+  readonly askSideQuestion?: (
+    question: string,
+  ) => Effect.Effect<string | null, ClaudeAgentSdkQueryRunnerError>;
   readonly listPermissionRules: Effect.Effect<
     ReadonlyArray<ClaudePermissionRule>,
     ClaudeAgentSdkQueryRunnerError
@@ -2439,6 +2448,11 @@ export const layerQueryRunner: Layer.Layer<
                 result_not_for_model: true,
               }),
             catch: (cause) => queryRunnerError(cause, "callMcpTool"),
+          }),
+        askSideQuestion: (question) =>
+          Effect.tryPromise({
+            try: (signal) => askClaudeSideQuestion(queryRuntime, question, signal),
+            catch: (cause) => queryRunnerError(cause, "askSideQuestion"),
           }),
         // The summary answers from the last response and local estimates, without API calls.
         autoCompactThreshold: Effect.tryPromise({
@@ -5920,6 +5934,7 @@ function buildAssistantArtifacts(input: {
   // A streamed message keeps its first timestamp across updates.
   readonly createdAt?: DateTime.Utc;
   readonly finalAnswer?: boolean;
+  readonly delivery?: "async";
 }): {
   readonly node: OrchestrationV2ExecutionNode;
   readonly message: OrchestrationV2ConversationMessage;
@@ -5995,6 +6010,7 @@ function buildAssistantArtifacts(input: {
       updatedAt: input.completedAt,
       type: "assistant_message",
       ...(input.finalAnswer === true ? { phase: "final_answer" as const } : {}),
+      ...(input.delivery === undefined ? {} : { delivery: input.delivery }),
       messageId,
       text: input.text,
       streaming,
@@ -10940,6 +10956,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           readonly completedAt: DateTime.Utc;
           readonly createdAt?: DateTime.Utc;
           readonly finalAnswer?: boolean;
+          readonly delivery?: "async";
         }) {
           const ordinal = yield* resolveItemOrdinal(input.context, input.nativeItemId);
           const artifacts = buildAssistantArtifacts({
@@ -10954,6 +10971,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             completedAt: input.completedAt,
             ...(input.createdAt === undefined ? {} : { createdAt: input.createdAt }),
             ...(input.finalAnswer === undefined ? {} : { finalAnswer: input.finalAnswer }),
+            ...(input.delivery === undefined ? {} : { delivery: input.delivery }),
           });
           yield* Effect.all(
             [
@@ -11606,6 +11624,54 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             completedAt: now,
           });
           return now;
+        });
+
+        // CX fork: a steer gets a quick side reply while the turn keeps working. It is shown
+        // only while the steer still waits; once Claude reads it, the turn answers it itself.
+        const answerSteerAside = Effect.fnUntraced(function* (steer: {
+          readonly context: ActiveClaudeTurnContext;
+          readonly liveQuery: ClaudeLiveQueryContext;
+          readonly steerUuid: string;
+          readonly message: ProviderAdapter.ProviderAdapterV2TurnMessage;
+        }) {
+          const ask = steer.liveQuery.query.askSideQuestion;
+          const question = claudeSideReplyQuestion(steer.message);
+          if (ask === undefined || question === undefined) return;
+          yield* ask(question).pipe(
+            Effect.timeout("60 seconds"),
+            Effect.flatMap((answer) =>
+              Effect.gen(function* () {
+                if (
+                  answer === null ||
+                  steer.context.steersClosed ||
+                  !steer.context.pendingSteers.has(steer.steerUuid) ||
+                  steer.liveQuery.stopping ||
+                  (yield* Ref.get(activeTurn)) !== steer.context ||
+                  (yield* Ref.get(queryContext)) !== steer.liveQuery ||
+                  (yield* Ref.get(interruptedTurns)).has(steer.context.providerTurnId)
+                ) {
+                  return;
+                }
+                const now = yield* DateTime.now;
+                yield* publishAssistantArtifacts({
+                  context: steer.context,
+                  nativeItemId: claudeSideReplyNativeItemId(steer.message.messageId),
+                  text: answer,
+                  status: "completed",
+                  startedAt: now,
+                  completedAt: now,
+                  delivery: "async",
+                });
+              }),
+            ),
+            Effect.catchCause((cause) =>
+              Effect.logDebug("orchestration-v2.claude-side-reply-skipped", {
+                providerSessionId: input.providerSessionId,
+                cause,
+              }),
+            ),
+            Effect.forkIn(sessionScope),
+          );
         });
 
         const endSubagentsOfClosedQuery = Effect.fnUntraced(function* (input: {
@@ -16584,6 +16650,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                   : Effect.void,
               ),
             );
+            yield* answerSteerAside({
+              context: currentTurn,
+              liveQuery: existing,
+              steerUuid,
+              message: turnInput.message,
+            });
           },
           (effect, turnInput) =>
             effect.pipe(

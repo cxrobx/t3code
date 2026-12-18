@@ -20,6 +20,7 @@ import {
   type RuntimeRequestId,
   ThreadId,
 } from "@t3tools/contracts";
+import { claudeSideReplyNativeItemId } from "../fork/claudeSideReply.ts";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -796,6 +797,17 @@ export const layer: Layer.Layer<
                 return [];
               }
               const occurredAt = yield* DateTime.now;
+              // CX fork: the steer's quick side reply follows it when it moves to the end.
+              const sideReply =
+                input.event.status === "completed" && input.event.atPromptStart
+                  ? yield* projections.getTurnItem({
+                      threadId: input.event.threadId,
+                      itemId: idAllocator.derive.turnItemFromProviderItem({
+                        driver: input.event.driver,
+                        nativeItemId: claudeSideReplyNativeItemId(input.event.messageId),
+                      }),
+                    })
+                  : undefined;
               return [
                 yield* makeDomainEvent(input, {
                   type: "turn-item.updated",
@@ -810,6 +822,18 @@ export const layer: Layer.Layer<
                   nodeId: item.nodeId,
                   occurredAt,
                 }),
+                ...(sideReply?.type === "assistant_message" && sideReply.runId === item.runId
+                  ? [
+                      yield* makeDomainEvent(input, {
+                        type: "turn-item.updated",
+                        threadId: sideReply.threadId,
+                        payload: { ...sideReply, updatedAt: occurredAt },
+                        runId: sideReply.runId,
+                        nodeId: sideReply.nodeId,
+                        occurredAt,
+                      }),
+                    ]
+                  : []),
               ];
             }
             case "background_work.updated":
@@ -944,7 +968,11 @@ export const layer: Layer.Layer<
                   input.event.atPromptStart &&
                   update?.type === "turn-item.updated" &&
                   update.payload.type === "user_message"
-                    ? { moveTurnItemToEnd: update.payload.id }
+                    ? {
+                        moveTurnItemToEnd: events.flatMap((event) =>
+                          event.type === "turn-item.updated" ? [event.payload.id] : [],
+                        ),
+                      }
                     : {}),
                   events,
                 })
