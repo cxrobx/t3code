@@ -6,10 +6,12 @@ plus the fork's server patches**, nothing else. Today the one patch is quick sid
 message sent while Claude works gets a short reply from Claude Code's side question while it still
 steers the turn ([claudeSideReply.ts](../../apps/server/src/fork/claudeSideReply.ts)).
 
-> **Do not switch yet.** On 2026-12-18 the build `0.1.16-preview.20261218.1` passed preflight and
-> its smoke test, then stopped answering about a minute after each start on the live database, and
-> the service had to be put back on official 0.1.16 by hand. Find the hang on a database copy, with
-> a client connected and providers off, before running `cxserver fork` again.
+> **Parked: the service stays on the official release.** On 2026-12-18 the build
+> `0.1.16-preview.20261218.1` passed preflight and its smoke test, then stopped answering about a
+> minute after each start on the live database, and the service had to be put back on official
+> 0.1.16 by hand. Side replies alone don't justify running a self-built server and rebuilding it
+> for every release, so the hang was not chased. Pick this up only for a server patch worth more,
+> and find the hang first on a database copy, with a client connected and providers off.
 
 ## Commands
 
