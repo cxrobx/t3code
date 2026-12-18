@@ -73,7 +73,27 @@ update_to() {
   pause_watchdog
   echo "Switching the background service from $(active_version) to $version"
   # t3 update snapshots the database, trial-boots the new runtime and rolls back if it fails.
-  T3CODE_HOME=$T3_HOME "$(active_runtime)" update "$version" --allow-downgrade --yes "$@"
+  local update=("$(active_runtime)" update "$version" --allow-downgrade --yes "$@")
+  if [[ $version == *-preview.* && $(active_version) != *-preview.* ]]; then
+    # Moving onto a preview build asks for a keypress in a terminal, even with --yes.
+    # expect gives it one, so the switch also runs from a LaunchAgent or a script.
+    local answerer
+    answerer=$(mktemp "${TMPDIR:-/tmp}/cxserver-answer.XXXXXX")
+    CLEANUP+=("rm -f '$answerer'")
+    cat > "$answerer" << 'EXP'
+set timeout 120
+spawn -noecho {*}$argv
+expect {
+  "Install the preview build anyway?" { send -- $env(ANSWER); set timeout -1; expect eof }
+  eof {}
+  timeout { puts "cxserver: t3 update never asked to confirm"; exit 1 }
+}
+exit [lindex [wait] 3]
+EXP
+    T3CODE_HOME=$T3_HOME ANSWER=${CXSERVER_PREVIEW_ANSWER:-y} expect "$answerer" "${update[@]}"
+  else
+    T3CODE_HOME=$T3_HOME "${update[@]}"
+  fi
   [[ $(active_version) == "$version" ]] || die "The service is still on $(active_version)."
   echo "Done: the background service runs $version."
 }

@@ -39,6 +39,9 @@ server halfway through.
 - **Version `<release>-preview.<date>.<n>`**, for example `0.1.16-preview.20261218.1`. A preview
   version never stages updates on its own, so the official release can't quietly replace the fork.
   The flip side: the service won't move to a new official release until you rebuild or fall back.
+  Moving from an official build onto a preview makes `t3 update` ask for a keypress in a terminal,
+  even with `--yes`; `cxserver` answers it with `expect`, so the switch also runs unattended.
+  `CXSERVER_PREVIEW_ANSWER=n cxserver fork` goes as far as that prompt and changes nothing.
 - `t3 update` downloads releases from GitHub. `cxserver fork` points it at the local builds instead
   (`T3CODE_RELEASE_BASE_URL`, served on 127.0.0.1 only while the switch runs).
 - The archive is the one release CI builds (`scripts/build-cli-archive.ts`), signed ad hoc, with
