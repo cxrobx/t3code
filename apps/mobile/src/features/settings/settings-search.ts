@@ -108,6 +108,9 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`read aloud`,
     msg({ context: "settings search keyword" })`text to speech`,
     msg({ context: "settings search keyword" })`speech provider`,
+    msg({ context: "settings search keyword" })`dictionary`,
+    msg({ context: "settings search keyword" })`vocabulary`,
+    msg({ context: "settings search keyword" })`word replacements`,
   ],
   SettingsScheduledTasks: [
     msg({ context: "settings search keyword" })`automations`,

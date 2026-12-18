@@ -6,7 +6,6 @@ import {
   type CloudSpeechModelId,
   type CloudSpeechProvider,
   type EnvironmentId,
-  DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
   type VoiceTranscriptionDestination,
 } from "@t3tools/contracts";
 import {
@@ -34,6 +33,7 @@ import { environmentPresentations } from "../../state/presentation";
 import { environmentSession, sessionHasScope } from "../../state/session";
 import { connectionAtomRuntime } from "../../connection/runtime";
 import { uuidv4 } from "../../lib/uuid";
+import { forkSpeechTranscriptionOptions } from "../../fork/voiceDictionaryStorage";
 import { createEnvironmentTranscriber } from "./environmentTranscriber";
 import { readVoiceGrant, writeVoiceGrant, type VoiceGrant } from "./voiceGrantStorage";
 
@@ -203,28 +203,18 @@ function environmentTranscriber(
         : "auto";
     },
     decode: decodeRecording,
-    upload: async (pcm, signal) =>
-      (
+    upload: async (pcm, signal) => {
+      const options = forkSpeechTranscriptionOptions();
+      return (
         await runSpeech(
           provider
-            ? transcribeCloudPcm(
-                prepared,
-                provider,
-                pcm,
-                DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
-                canSend,
-                model,
-              )
-            : transcribeEnvironmentPcm(
-                prepared,
-                pcm,
-                DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
-                canSend,
-              ),
+            ? transcribeCloudPcm(prepared, provider, pcm, options, canSend, model)
+            : transcribeEnvironmentPcm(prepared, pcm, options, canSend),
           signal,
           canSend,
         )
-      ).text,
+      ).text;
+    },
   });
 }
 

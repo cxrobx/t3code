@@ -25,6 +25,7 @@ import {
   voiceInputBlocksSubmission,
   type VoiceTranscriber,
 } from "@t3tools/client-runtime/voice-input";
+import { withForkVoiceDictionary } from "../../fork/voiceDictionaryStorage";
 import { createLazyVoiceRecorder } from "./lazyVoiceRecorder";
 import { VOICE_WAVEFORM_SAMPLE_COUNT } from "./voiceInputMetering";
 import { VoiceInputSession } from "./voiceInputSession";
@@ -165,9 +166,9 @@ export const voiceInputAtom = Atom.make((get) => {
       rawAudio ? registry.get(rawAudioChoiceAtom) === true : registry.get(voiceInputAvailableAtom),
     getTranscriber: () => {
       const route = registry.get(voiceRouteAtom);
-      if (route) return route.transcriber;
+      if (route) return withForkVoiceDictionary(route.transcriber);
       const transcriber = registry.get(localVoiceTranscriberAtom);
-      return transcriber === "checking" ? null : transcriber;
+      return withForkVoiceDictionary(transcriber === "checking" ? null : transcriber);
     },
     requestPermission: permission.requestPermission,
     configureRecording: async () => {
