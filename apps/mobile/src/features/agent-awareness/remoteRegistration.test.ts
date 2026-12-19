@@ -96,6 +96,13 @@ vi.mock("expo-widgets", () => ({
   addPushToStartTokenListener: vi.fn(() => ({ remove: vi.fn() })),
 }));
 
+const forkCard = vi.hoisted(() => ({ pushToStartToken: null as string | null }));
+vi.mock("../../fork/liveCard", () => ({
+  forkOwnsLiveCard: () => false,
+  forkPushToStartToken: () =>
+    forkCard.pushToStartToken === null ? {} : { pushToStartToken: forkCard.pushToStartToken },
+}));
+
 vi.mock("../../widgets/publishAgentActivityWidget", () => ({
   publishAgentActivityWidget: publishWidgetMock,
 }));
@@ -344,6 +351,7 @@ describe("makeRelayDeviceRegistrationRequest", () => {
     __resetAgentAwarenessRemoteRegistrationForTest();
     appStateMock.listeners.length = 0;
     registrationRecordStore.current = null;
+    forkCard.pushToStartToken = null;
     vi.mocked(saveAgentAwarenessRegistrationRecord).mockClear();
     vi.mocked(loadAgentAwarenessRegistrationRecord).mockClear();
     vi.mocked(clearAgentAwarenessRegistrationRecord).mockClear();
@@ -565,6 +573,34 @@ describe("makeRelayDeviceRegistrationRequest", () => {
       yield* refreshAgentAwarenessRegistration();
       expect(getAgentAwarenessRegistrationStatus()).toBe("registered");
       expect(saveAgentAwarenessRegistrationRecord).not.toHaveBeenCalled();
+    }).pipe(Effect.provide(layerRelayTest));
+  });
+
+  it.effect("registers again when a push-to-start token arrives after registration", () => {
+    const fetchMock = stubRelayFetch();
+    Constants.expoConfig!.extra = { relay: { url: "https://relay.example.test/" } };
+    setAgentAwarenessRelayTokenProvider(() => Promise.resolve("clerk-token-user-a"));
+    const deviceBodies = () =>
+      (fetchMock.mock.calls as unknown as Array<[RequestInfo | URL, RequestInit | undefined]>)
+        .filter(([request]) =>
+          (request instanceof Request ? request.url : String(request)).endsWith(
+            "/v1/mobile/devices",
+          ),
+        )
+        .map(([request, init]) =>
+          request instanceof Request ? request.clone().text() : Promise.resolve(String(init?.body)),
+        );
+
+    return Effect.gen(function* () {
+      yield* refreshAgentAwarenessRegistration();
+      expect(deviceBodies()).toHaveLength(1);
+
+      forkCard.pushToStartToken = "start-token";
+      yield* refreshAgentAwarenessRegistration();
+      const sent = deviceBodies();
+      expect(sent).toHaveLength(2);
+      const body = yield* Effect.promise(() => sent[1]!);
+      expect(JSON.parse(body)).toMatchObject({ pushToStartToken: "start-token" });
     }).pipe(Effect.provide(layerRelayTest));
   });
 

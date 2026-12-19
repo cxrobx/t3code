@@ -389,6 +389,8 @@ function registrationSignature(body: RelayDeviceRegistrationRequest): string {
     body.preferences.notifyOnInput,
     body.preferences.notifyOnCompletion,
     body.preferences.notifyOnFailure,
+    // CX fork: the push bridge can only start the card once it holds this token.
+    body.pushToStartToken ?? "",
   ].join("|");
 }
 
