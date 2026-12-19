@@ -57,3 +57,4 @@ apps/mobile/src/features/home/HomeRouteScreen.tsx|const threads = useForkSideCha
 apps/mobile/src/features/threads/thread-list-items.tsx|(threadHasUnseenCompletion(thread) || forkSideChatDone(thread))
 apps/mobile/src/features/threads/thread-list-items.tsx|const statusNode = forkSideChatStatus(
 apps/mobile/src/features/home/useThreadListActions.ts|if (action === "settle") forkDismissSideChatDone(thread);
+apps/mobile/src/features/layout/createWorkspaceStackNavigator.ios.tsx|setScreens((current) => dropRetainedDetailScreens(current, live));

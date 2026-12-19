@@ -45,6 +45,7 @@ import { isSettingsRoute, settingsOpenIn } from "../settings/settings-navigation
 import { workspaceRoutesOf } from "./workspace-overlay-routes";
 import { setNativelyPoppingWorkspaceRoute } from "./workspace/workspace-detail-selection";
 import { useCollapsedSplitColumn } from "./useCollapsedSplitColumn";
+import { dropRetainedDetailScreens } from "../../fork/retainedDetailScreens";
 import { useDeviceType, useNativeLayoutMetrics } from "../../native/native-layout-metrics";
 
 import { useAdaptiveWorkspaceLayout, useWorkspacePaneState } from "./AdaptiveWorkspaceLayout";
@@ -306,6 +307,15 @@ function WorkspaceColumns(
           ThreadId.make(threadParams.threadId),
         )
       : null;
+  const handleAppearance = (
+    type: "willAppear" | "didAppear" | "willDisappear" | "didDisappear",
+    key: string,
+  ) => {
+    followAppearance(type, key);
+    if (type !== "didAppear") return;
+    const live = new Set(props.navigation.getState().routes.map((route) => route.key));
+    setScreens((current) => dropRetainedDetailScreens(current, live));
+  };
   const handleNativeDismiss = (key: string, native: boolean) => {
     setScreens((current) => ({
       ...current,
@@ -392,7 +402,7 @@ function WorkspaceColumns(
             selectedPullRequestKey={selectedPullRequestKey}
             selectedIssueKey={selectedIssueKey}
             onDismiss={handleNativeDismiss}
-            onAppearance={followAppearance}
+            onAppearance={handleAppearance}
             navigation={props.navigation}
           />
         </Stack.Host>
@@ -428,7 +438,7 @@ function WorkspaceColumns(
                 attached={props.detail.some((current) => current.key === route.key)}
                 animatesPush={!shownPages.keys.has(route.key)}
                 onDismiss={handleNativeDismiss}
-                onAppearance={followAppearance}
+                onAppearance={handleAppearance}
                 navigation={props.navigation}
               />
             ) : null;
