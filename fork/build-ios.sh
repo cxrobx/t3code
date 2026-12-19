@@ -16,6 +16,17 @@ cd "$FORK_ROOT"
 say "dependencies"
 vp i > "$S/install.log" 2>&1 || { tail -20 "$S/install.log"; exit 1; }
 
+# The nebula photo is local only (licence unchecked), so the committed art never holds it: draw the
+# CX nebula art for this build and put the committed images back when the script exits.
+if [ -f apps/mobile/assets/fork/welcome-nebula-source.jpg ]; then
+  say "welcome art (CX nebula)"
+  # shellcheck disable=SC2086
+  trap 'cd "$FORK_ROOT" && git checkout -- $WELCOME_ART' EXIT
+  uv run -q --with pillow --with numpy python3 -I fork/welcome-art.py
+else
+  echo "no apps/mobile/assets/fork/welcome-nebula-source.jpg: building with the committed welcome art"
+fi
+
 cd "$FORK_ROOT/apps/mobile"
 say "native project (expo prebuild)"
 vp exec expo prebuild --clean --platform ios --no-install > "$S/prebuild.log" 2>&1 || { tail -20 "$S/prebuild.log"; exit 1; }

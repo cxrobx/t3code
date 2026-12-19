@@ -22,10 +22,10 @@ import {
   duration,
   layers,
   maxLoadWait,
-  motion,
   splashLift,
 } from "@t3tools/client-runtime/welcome-motion";
 
+import { motion } from "../../fork/welcomeMotion";
 import { useLaunchSplashHidden } from "../../lib/launch-splash";
 import { useControlTheme } from "./useControlTheme";
 

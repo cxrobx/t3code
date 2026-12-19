@@ -11,7 +11,6 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   exit 1
 fi
 GENERATED="apps/mobile/generated-uniwind-themes.css apps/mobile/generated-uniwind-theme-names.json apps/mobile/uniwind-types.d.ts"
-WELCOME_ART="apps/mobile/assets/splash/welcome-dark.png apps/mobile/assets/splash/welcome-light.png apps/mobile/assets/welcome-motion/mark.png apps/mobile/assets/welcome-motion/light/mark.png"
 # rerere remembers how each conflict was resolved and replays it on the next merge.
 git config rerere.enabled true
 git config rerere.autoupdate true
@@ -31,13 +30,14 @@ else
         git checkout --theirs -- "$generated" && git add -- "$generated"
       fi
     done
-    # Upstream changed the welcome art: redraw the CX mark on upstream's new art.
-    if git diff --name-only --diff-filter=U | grep -qxF -f <(tr ' ' '\n' <<< "$WELCOME_ART"); then
-      uv run -q --with pillow --with numpy python3 -I fork/welcome-art.py
-      # shellcheck disable=SC2086
-      git add -- $WELCOME_ART
-      echo "Upstream changed the welcome art; redrew CX on it. Check the launch screen."
-    fi
+    # Upstream changed the welcome art: take theirs. The committed art never holds the nebula photo
+    # (its licence is unchecked); build-ios.sh draws the CX nebula art over it for each build.
+    for art in $WELCOME_ART; do
+      if git diff --name-only --diff-filter=U | grep -qxF "$art"; then
+        git checkout --theirs -- "$art" && git add -- "$art"
+        echo "Upstream changed $art; took theirs. Check the launch screen and welcomeMotion.ts."
+      fi
+    done
     # The widget and Live Activity mark is ours; redraw it rather than take upstream's T3.
     if git diff --name-only --diff-filter=U | grep -qxF apps/mobile/assets/widget/T3Mark.svg; then
       uv run -q --with fonttools python3 -I fork/widget-mark.py

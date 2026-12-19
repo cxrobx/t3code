@@ -45,3 +45,4 @@ apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts|askClaudeSideQuestion
 apps/server/src/orchestration-v2/Adapters/ClaudeAdapterSupport.ts|readonly askSideQuestion?: (
 apps/server/src/orchestration-v2/ProviderEventIngestor.ts|claudeSideReplyNativeItemId(input.event.messageId)
 apps/server/src/orchestration-v2/EventSink.ts|moveTurnItemToEnd?.includes(event.payload.id) === true
+apps/mobile/src/components/ui/WelcomeIntro.tsx|import { motion } from "../../fork/welcomeMotion";

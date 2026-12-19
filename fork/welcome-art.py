@@ -1,82 +1,165 @@
-"""Rebuild the CX welcome art from upstream's: the launch splash and the intro's mark layer.
+"""Draw the CX welcome art: the nebula launch splash and every layer of the welcome intro.
 
 Run from the repo root: uv run -q --with pillow --with numpy python3 -I fork/welcome-art.py
-Reads upstream/main's splash, horizon and T3 mark, erases the T3 by redrawing the dimmed horizon
-under it, then draws the CX mark (apps/mobile/assets/fork/welcome-cx-mark-*-source.png, Gemini 3
-Pro Image on a flat background) where the T3 was. Writes the four upstream paths in place.
+fork/build-ios.sh runs it before each build and restores the committed images afterwards: the photo's
+licence is unchecked, so it stays out of git (.git/info/exclude) and so must everything drawn from it.
+Never commit this script's output. Sources:
+  apps/mobile/assets/fork/welcome-nebula-source.jpg  the nebula photo (local only; a copy is in
+                                                     ~/Pictures/CX/cx-nebula/nebula.jpg)
+  apps/mobile/assets/fork/SpaceGrotesk-700.ttf       CX Ventures' display face (SIL OFL 1.1)
+The motion is apps/mobile/src/fork/welcomeMotion.ts. The splash is its frame 0, so FRAME0 there
+and the FRAME0_* numbers here must agree. Writes the fourteen upstream asset paths in place, dark and light.
 """
 
-import io
-import subprocess
-
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageFont, ImageDraw
 
 A = "apps/mobile/assets"
-# The mark layer (420 x 324) sits centred at (960, 504) on the 1920 x 1140 splash: frame 0 of
-# packages/client-runtime/src/welcomeMotion.ts at 3x, where the horizon is 96 px lower.
-OX, OY, HORIZON_SHIFT = 750, 342, 96
+W, H = 1920, 1140  # the 640 x 380 art at 3x
+# Frame 0 of welcomeMotion.ts at 3x: everything sits 96 px low, the nebula at 35% and 108%.
+FRAME0_RISE, FRAME0_OPACITY, FRAME0_SCALE = 96, 0.35, 1.08
+# The mark layer (420 x 324) rests centred at (960, 408) on the nebula, (960, 504) on the splash.
+MARK_W, MARK_H, MARK_REST = 420, 324, (750, 246)
+BACKGROUND = {"dark": 0.0, "light": 1.0}
 
 
-def upstream(path):
-    data = subprocess.run(["git", "show", f"upstream/main:{path}"], check=True, capture_output=True)
-    return Image.open(io.BytesIO(data.stdout))
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
 
 
-def key_mark(scheme):
-    g = np.asarray(Image.open(f"{A}/fork/welcome-cx-mark-{scheme}-source.png").convert("RGB")).astype(float)
-    if scheme == "dark":
-        a = np.clip((g.max(2) - 10) / 50, 0, 1)
-        rgb = np.where(a[..., None] > 0, g / np.maximum(a, 1e-3)[..., None], 0)
-    else:
-        a = np.clip(((255 - g.min(2)) - 10) / 50, 0, 1)
-        rgb = np.where(a[..., None] > 0, 255 - (255 - g) / np.maximum(a, 1e-3)[..., None], 255)
-    rgb = np.clip(rgb, 0, 255)
-    ys, xs = np.nonzero(a > 0.5)
-    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-    premultiplied = np.dstack([rgb * a[..., None], a * 255])[y0:y1, x0:x1]
-    h = 214
-    w = round((x1 - x0) * h / (y1 - y0))
-    small = np.stack(
-        [
-            np.asarray(Image.fromarray(premultiplied[..., i].astype(np.float32), "F").resize((w, h), Image.LANCZOS))
-            for i in range(4)
-        ],
-        -1,
-    )
-    canvas = np.zeros((324, 420, 4))
-    px, py = 210 - w // 2, 167 - h // 2
-    canvas[py : py + h, px : px + w] = np.clip(small, 0, 255)
-    alpha = canvas[..., 3] / 255
-    color = np.where(alpha[..., None] > 0, canvas[..., :3] / np.maximum(alpha, 1e-3)[..., None], 0)
-    return np.dstack([np.clip(color, 0, 255), canvas[..., 3]]).round().astype(np.uint8)
+def saturate(rgb, s):
+    gray = (rgb * [0.299, 0.587, 0.114]).sum(-1, keepdims=True)
+    return gray + (rgb - gray) * s
 
+
+def rgba(color, alpha):
+    """Straight-alpha RGBA image from float colour (0..1) and alpha (0..1)."""
+    color = np.broadcast_to(np.asarray(color, float), alpha.shape + (3,))
+    out = np.dstack([color, alpha[..., None]]) * 255
+    return Image.fromarray(np.clip(out, 0, 255).round().astype(np.uint8), "RGBA")
+
+
+def over(top_c, top_a, bottom_c, bottom_a):
+    a = top_a + bottom_a * (1 - top_a)
+    c = (top_c * top_a[..., None] + bottom_c * (bottom_a * (1 - top_a))[..., None]) / np.maximum(a, 1e-6)[..., None]
+    return c, a
+
+
+def gaussian(shape, cx, cy, sx, sy=None):
+    sy = sx if sy is None else sy
+    y, x = np.mgrid[: shape[0], : shape[1]] + 0.5
+    return np.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2) / 2)
+
+
+# The nebula, cropped clear of the photo's ragged mosaic edges, at the art's 1920 x 1140.
+photo = Image.open(f"{A}/fork/welcome-nebula-source.jpg").convert("RGB")
+nebula = np.asarray(photo.crop((180, 256, 1819, 1229)).resize((W, H), Image.LANCZOS)).astype(float) / 255
+shown = np.clip(saturate(nebula, 0.95) * 0.86, 0, 1)
+
+y, x = (np.mgrid[:H, :W] + 0.5) / [[[H]], [[W]]]
+radius = np.sqrt(((x - 0.5) / 0.5) ** 2 + ((y - 0.5) / 0.5) ** 2) / np.sqrt(2)
+vignette = (1 - 0.7 * np.clip((radius - 0.5) / 0.5, 0, 1))[..., None]
+# The art box meets the screen on every side, so the nebula fades fully into the background.
+edge = (smoothstep(0, 0.17, np.minimum(x, 1 - x)) * smoothstep(0, 0.22, np.minimum(y, 1 - y)))[..., None]
+
+# CX: Space Grotesk Bold, chrome tinted with the nebula's colours, the nebula faintly through it.
+font = ImageFont.truetype(f"{A}/fork/SpaceGrotesk-700.ttf", 1200)
+big = Image.new("L", (MARK_W * 4, MARK_H * 4), 0)
+draw = ImageDraw.Draw(big)
+c_box, x_box = draw.textbbox((0, 0), "C", font=font), draw.textbbox((0, 0), "X", font=font)
+advance = draw.textlength("C", font=font) - 0.03 * 1200
+ink_top, ink_bottom = min(c_box[1], x_box[1]), max(c_box[3], x_box[3])
+scale = 214 * 4 / (ink_bottom - ink_top)
+font = ImageFont.truetype(f"{A}/fork/SpaceGrotesk-700.ttf", round(1200 * scale))
+c_box, x_box = draw.textbbox((0, 0), "C", font=font), draw.textbbox((0, 0), "X", font=font)
+advance = draw.textlength("C", font=font) - 0.03 * font.size
+left, right = c_box[0], advance + x_box[2]
+top, bottom = min(c_box[1], x_box[1]), max(c_box[3], x_box[3])
+ox, oy = MARK_W * 2 - (left + right) / 2, 167 * 4 - (top + bottom) / 2
+draw.text((ox, oy), "C", font=font, fill=255)
+draw.text((ox + advance, oy), "X", font=font, fill=255)
+letters = np.asarray(big.resize((MARK_W, MARK_H), Image.LANCZOS)).astype(float) / 255
+
+my, mx = np.mgrid[:MARK_H, :MARK_W] + 0.5
+# The chrome gradient of the approved render (165deg across a 2000 x 1250 frame, letters 280 px tall).
+s = 280 / 214
+vx, vy = 1000 + (mx - 210) * s, 645 + (my - 167) * s
+angle = np.radians(165)
+dx, dy = np.sin(angle), -np.cos(angle)
+length = abs(2000 * dx) + abs(1250 * dy)
+p = np.clip(((vx - 1000) * dx + (vy - 625) * dy) / length + 0.5, 0, 1)
+stops = [(0, "ffffff"), (0.18, "cfdcf2"), (0.34, "ffffff"), (0.52, "8f9bb0"), (0.66, "dfe6f2"), (0.84, "e6d3bd"), (1, "fff3e4")]
+positions = [q for q, _ in stops]
+chrome = np.dstack(
+    [np.interp(p, positions, [int(h[i : i + 2], 16) / 255 for _, h in stops]) for i in (0, 2, 4)]
+)
+rx, ry = MARK_REST
+under = (shown * vignette)[ry : ry + MARK_H, rx : rx + MARK_W]
+texture = np.clip(saturate(nebula[ry : ry + MARK_H, rx : rx + MARK_W] * 1.4, 1.2), 0, 1)
+base = 0.93 * chrome + 0.07 * under
+overlay = np.where(base <= 0.5, 2 * base * texture, 1 - 2 * (1 - base) * (1 - texture))
+metal = 0.58 * base + 0.42 * overlay
+eroded = np.asarray(Image.fromarray((letters * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))) / 255
+rim = np.clip(letters - eroded, 0, 1)[..., None]
+metal = metal * (1 - 0.35 * rim) + 0.35 * rim
+shadow_src = np.zeros_like(letters)
+shadow_src[2:] = letters[:-2]
+shadow = np.asarray(Image.fromarray((shadow_src * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4))) / 255 * 0.45
+mark_c, mark_a = over(metal, letters, np.zeros_like(metal), shadow)
+mark = rgba(mark_c, mark_a)
+# On light, the shadow only greys the pale first frame, so that mark goes without it.
+marks = {"dark": mark, "light": rgba(metal, letters)}
+
+# Glow behind the mark (the orbits slot, 1920 x 810, centred 3 px above the mark's centre).
+GW, GH = 1920, 810
+glow_letters = np.zeros((GH, GW))
+gx, gy = GW // 2 - MARK_W // 2, 408 - MARK_H // 2  # the mark's top-left in this layer
+glow_letters[gy : gy + MARK_H, gx : gx + MARK_W] = letters
+def blurred(sigma):
+    image = Image.fromarray((glow_letters * 255).round().astype(np.uint8), "L")
+    return np.asarray(image.filter(ImageFilter.GaussianBlur(sigma))).astype(float) / 255
+warm_c, warm_a = np.array([1.0, 0.78, 0.59]), np.clip(blurred(84) * 0.9, 0, 1) * 0.18 / 0.9
+cool_c, cool_a = np.array([0.67, 0.78, 1.0]), np.clip(blurred(29) * 1.6, 0, 1) * 0.35
+wide_a = gaussian((GH, GW), GW / 2, 405, 330, 170) * 0.22
+glow_c, glow_a = over(np.broadcast_to(cool_c, (GH, GW, 3)), cool_a, np.broadcast_to(warm_c, (GH, GW, 3)), warm_a)
+glow_c, glow_a = over(glow_c, glow_a, np.broadcast_to([0.62, 0.74, 1.0], (GH, GW, 3)), wide_a)
+glow = rgba(glow_c, glow_a)
+
+# A star glint (192 x 192), its spike (240 x 12) and a shooting star (384 x 132).
+core = gaussian((192, 192), 96, 96, 5)
+halo = gaussian((192, 192), 96, 96, 24) * 0.55
+glint_c, glint_a = over(np.ones((192, 192, 3)), core, np.broadcast_to([0.75, 0.84, 1.0], (192, 192, 3)), halo)
+glint = rgba(glint_c, glint_a)
+ty, tx = np.mgrid[:12, :240] + 0.5
+spike = rgba([0.88, 0.92, 1.0], np.exp(-(((ty - 6) / 1.6) ** 2) / 2) * (1 - np.abs(tx - 120) / 120) ** 2.2)
+sy_, sx_ = np.mgrid[:132, :384] + 0.5
+along = np.clip((sx_ - 20) / 310, 0, 1)
+tail = np.where(sx_ <= 330, along**1.8 * np.exp(-(((sy_ - 66) / (1 + 2.5 * along)) ** 2) / 2), 0)
+head = gaussian((132, 384), 330, 66, 5)
+head_glow = gaussian((132, 384), 330, 66, 15) * 0.5
+meteor_c, meteor_a = over(np.ones((132, 384, 3)), head, np.broadcast_to([0.82, 0.88, 1.0], (132, 384, 3)), np.maximum(tail, head_glow))
+meteor = rgba(meteor_c, meteor_a)
 
 for scheme, sub in (("dark", ""), ("light", "light/")):
-    mark = key_mark(scheme)
-    Image.fromarray(mark, "RGBA").save(f"{A}/welcome-motion/{sub}mark.png")
+    bg = BACKGROUND[scheme]
+    art = shown * vignette if scheme == "dark" else shown
+    horizon = art * edge + bg * (1 - edge)
+    Image.fromarray((horizon * 255).round().astype(np.uint8), "RGB").save(f"{A}/welcome-motion/{sub}horizon.jpg", quality=92)
+    mark = marks[scheme]
+    mark.save(f"{A}/welcome-motion/{sub}mark.png")
+    glow.save(f"{A}/welcome-motion/{sub}orbits.png")
+    glint.save(f"{A}/welcome-motion/{sub}light.png")
+    spike.save(f"{A}/welcome-motion/{sub}trail.png")
+    meteor.save(f"{A}/welcome-motion/{sub}spark.png")
 
-    splash = np.asarray(upstream(f"{A}/splash/welcome-{scheme}.png").convert("RGB")).astype(float)
-    horizon = np.asarray(upstream(f"{A}/welcome-motion/{sub}horizon.jpg").convert("RGB")).astype(float)
-    shifted = np.zeros_like(horizon)
-    shifted[HORIZON_SHIFT:] = horizon[:-HORIZON_SHIFT]
-    # Fit splash = k * horizon + b per channel on a ring around the mark, then redraw under it.
-    ring = np.zeros(splash.shape[:2], bool)
-    ring[250:760, 650:1270] = True
-    ring[330:680, 740:1180] = False
-    background = np.empty_like(splash)
-    for c in range(3):
-        k, b = np.polyfit(shifted[..., c][ring], splash[..., c][ring], 1)
-        background[..., c] = k * shifted[..., c] + b
-
-    old = np.zeros(splash.shape[:2], np.uint8)
-    old[OY : OY + 324, OX : OX + 420] = np.asarray(upstream(f"{A}/welcome-motion/{sub}mark.png").convert("RGBA"))[..., 3]
-    erase = np.asarray(Image.fromarray(old).filter(ImageFilter.MaxFilter(5))).astype(float)[..., None] / 255
-    clean = splash * (1 - erase) + background * erase
-
-    layer = np.zeros(splash.shape[:2] + (4,))
-    layer[OY : OY + 324, OX : OX + 420] = mark
-    alpha = layer[..., 3:] / 255
-    result = clean * (1 - alpha) + layer[..., :3] * alpha
-    Image.fromarray(result.round().astype(np.uint8), "RGB").save(f"{A}/splash/welcome-{scheme}.png")
-    print(f"{scheme}: wrote splash and mark")
+    # The launch splash: frame 0, the nebula low, dim and slightly large, CX already in place.
+    splash = Image.new("RGB", (W, H), (round(bg * 255),) * 3)
+    sw, sh = round(W * FRAME0_SCALE), round(H * FRAME0_SCALE)
+    big_nebula = Image.fromarray((horizon * 255).round().astype(np.uint8), "RGB").resize((sw, sh), Image.LANCZOS)
+    layer = Image.new("RGB", (W, H), (round(bg * 255),) * 3)
+    layer.paste(big_nebula, (round(W / 2 - sw / 2), round(H / 2 + FRAME0_RISE - sh / 2)))
+    splash = Image.blend(splash, layer, FRAME0_OPACITY)
+    splash.paste(mark, (MARK_REST[0], MARK_REST[1] + FRAME0_RISE), mark)
+    splash.save(f"{A}/splash/welcome-{scheme}.png")
+    print(f"{scheme}: wrote the splash and the six intro layers")

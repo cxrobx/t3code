@@ -17,3 +17,5 @@ scratch_dir() {
 }
 
 say() { printf '\n== %s\n' "$*"; }
+# The launch splash and welcome-intro images that fork/welcome-art.py draws (build-ios.sh, sync.sh).
+WELCOME_ART="apps/mobile/assets/splash/welcome-dark.png apps/mobile/assets/splash/welcome-light.png apps/mobile/assets/welcome-motion/horizon.jpg apps/mobile/assets/welcome-motion/orbits.png apps/mobile/assets/welcome-motion/mark.png apps/mobile/assets/welcome-motion/light.png apps/mobile/assets/welcome-motion/trail.png apps/mobile/assets/welcome-motion/spark.png apps/mobile/assets/welcome-motion/light/horizon.jpg apps/mobile/assets/welcome-motion/light/orbits.png apps/mobile/assets/welcome-motion/light/mark.png apps/mobile/assets/welcome-motion/light/light.png apps/mobile/assets/welcome-motion/light/trail.png apps/mobile/assets/welcome-motion/light/spark.png"
