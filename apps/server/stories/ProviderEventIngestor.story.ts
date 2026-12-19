@@ -336,6 +336,10 @@ describe("Regressions: Provider Event Ingestion", () => {
     { name: "after the answer when read at the next prompt", atPromptStart: true },
   ])("[PR #45978] keeps a late-read steer $name", ({ atPromptStart }) => {
     const t1 = Thread.ref(`late-steer-${atPromptStart ? "prompt-start" : "queued"}`);
+    const steerStory = Story.make({
+      name: "steer-receipt",
+      providers: { codex: { driver: "codex", reportsSteerAcceptance: true } },
+    });
     let queuedAt = -1;
     let answerAt = -1;
     const steerOf = (p: OrchestrationV2ThreadProjection) =>
@@ -343,19 +347,20 @@ describe("Regressions: Provider Event Ingestion", () => {
     const answerOf = (p: OrchestrationV2ThreadProjection) =>
       p.turnItems.find((item) => item.id === "answer-before-steer");
     // The quick reply to a steer is named after the steer's message.
-    const steerMessageId = "provider-event-ingestor-regressions:steer:2";
+    const steerMessageId = "steer-receipt:steer:2";
     const sideReplyId = IdAllocator.derive.turnItemFromProviderItem({
       driver: ProviderDriverKind.make("codex"),
       nativeItemId: claudeSideReplyNativeItemId(steerMessageId),
     });
     const sideReplyAt = (p: OrchestrationV2ThreadProjection) =>
       p.turnItems.find((item) => item.id === sideReplyId)?.ordinal;
-    return story(
+    return steerStory(
       Story.runningTurn(t1, "run the build"),
       Story.when(Thread.steer(t1, "Steer behind a command")),
       Story.call(Provider.steerTurn, { threadId: t1, text: "Steer behind a command" }),
+      Story.projection(t1, (p) => assert.equal(steerOf(p)?.status, "pending")),
       Story.succeed(Provider.steerTurn),
-      Story.emit(Provider.steerUpdated(t1, { status: "pending" })),
+      Story.emit(Provider.noWait(Provider.steerUpdated(t1, { status: "pending" }))),
       Story.emit(
         Provider.turnItem(t1, {
           id: sideReplyId,
