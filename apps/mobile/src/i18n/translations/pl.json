@@ -11361,6 +11361,8 @@
   "ce7093f11451e3be": "Połączono z mostkiem powiadomień na Macu mini.",
   "047de4d643fb081b": "Nie udało się połączyć z mostkiem powiadomień na Macu mini. Sprawdź, czy działa i czy to urządzenie jest w tailnecie.",
   "c8aea11cabfbd1a6": "Łączenie z mostkiem powiadomień na Macu mini…",
+  "cdf9007e5ccb3f77": "Pokazuj zakończone wątki",
+  "07bfd353f6a4d1d2": "Wątki, które się zakończyły, a których jeszcze nie otwarto. Wyłączone: Live Activity pokazuje tylko wątki, które Cię potrzebują, i błędy.",
   "c7b7ceb884664b8e": "Ta wiadomość ma załącznik, którego nie można przywrócić.",
   "0b183e0210f2132e": ["Nie udało się przywrócić załącznika: ", ["name"]],
   "7b4c5b2f6a7cacd3": "Wątek się zmienił. Wybierz wiadomość, aby cofnąć ponownie.",
@@ -11392,6 +11394,7 @@
     ]
   ],
   "6e8d03df5bcb2e88": "Nie udało się edytować od tego miejsca",
+  "a7d5bf6bca11a8b6": "Edit as new message",
   "8d312dd412580772": "Połącz się ponownie z tym środowiskiem i spróbuj ponownie.",
   "5cc512fd5cc02f57": "Lokalny plik jest niedostępny.",
   "42c2b330d1501e1d": "Załącznik jest niedostępny.",

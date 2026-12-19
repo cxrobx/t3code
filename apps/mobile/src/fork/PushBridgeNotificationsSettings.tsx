@@ -202,6 +202,19 @@ export function PushBridgeNotificationsSettings() {
             value={preferences !== null && preferences.liveActivitiesEnabled !== false}
             onValueChange={(value) => void savePreference({ liveActivitiesEnabled: value })}
           />
+          <SettingsSwitchRow
+            icon="checkmark.circle"
+            label={gt`Show finished threads`}
+            subtitle={gt`Threads that finished and you haven't opened. Off, the Live Activity shows only threads that need you and failures.`}
+            disabled={
+              !pushAvailable ||
+              !preferencesReady ||
+              saving ||
+              preferences?.liveActivitiesEnabled === false
+            }
+            value={preferences !== null && preferences.liveActivityShowsFinished !== false}
+            onValueChange={(value) => void savePreference({ liveActivityShowsFinished: value })}
+          />
         </SettingsSection>
         <Text className="text-sm text-foreground-muted">{statusText}</Text>
       </ScrollView>

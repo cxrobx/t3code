@@ -125,11 +125,12 @@ export class Bridge {
     };
   }
 
-  private card(): CardAggregate | null {
+  private card(device: DeviceRecord): CardAggregate | null {
     return attentionAggregate(
       [...this.rows.values()],
       this.unread ?? new Set(),
       this.options.now(),
+      device.preferences.liveActivityShowsFinished !== false,
     );
   }
 
@@ -269,7 +270,7 @@ export class Bridge {
     for (const device of this.devices.values()) {
       const deliveries = chooseDeliveries({
         device,
-        aggregate: this.card(),
+        aggregate: this.card(device),
         states: publications.map((publication) => publication.state),
         nowMs: this.options.now(),
       });
@@ -303,7 +304,7 @@ export class Bridge {
     if (device === undefined || this.unread === null) return;
     const deliveries = chooseDeliveries({
       device,
-      aggregate: this.card(),
+      aggregate: this.card(device),
       states: [],
       nowMs: this.options.now(),
     });

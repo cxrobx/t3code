@@ -10494,6 +10494,8 @@
   "ce7093f11451e3be": "Ansluten till push-bryggan på Mac mini.",
   "047de4d643fb081b": "Det gick inte att nå push-bryggan på Mac mini. Kontrollera att den körs och att enheten är ansluten till tailnetet.",
   "c8aea11cabfbd1a6": "Ansluter till push-bryggan på Mac mini…",
+  "cdf9007e5ccb3f77": "Visa avslutade trådar",
+  "07bfd353f6a4d1d2": "Trådar som är klara och som du inte har öppnat. Av: liveaktiviteten visar bara trådar som behöver dig och fel.",
   "c7b7ceb884664b8e": "Det här meddelandet har en bilaga som inte kan återställas.",
   "0b183e0210f2132e": ["Kunde inte återställa bilagan: ", ["name"]],
   "7b4c5b2f6a7cacd3": "Tråden har ändrats. Välj ett meddelande för att spola tillbaka igen.",
@@ -10517,6 +10519,7 @@
     ]
   ],
   "6e8d03df5bcb2e88": "Kunde inte redigera härifrån",
+  "a7d5bf6bca11a8b6": "Edit as new message",
   "8d312dd412580772": "Återanslut till den här miljön och försök igen.",
   "5cc512fd5cc02f57": "Den lokala filen är inte tillgänglig.",
   "42c2b330d1501e1d": "Bilagan är inte tillgänglig.",

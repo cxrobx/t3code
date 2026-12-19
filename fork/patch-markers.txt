@@ -49,3 +49,7 @@ apps/server/src/orchestration-v2/EventSink.ts|moveTurnItemToEnd?.includes(event.
 apps/mobile/src/components/ui/WelcomeIntro.tsx|import { motion } from "../../fork/welcomeMotion";
 apps/mobile/src/components/ui/WelcomeIntro.tsx|const backdrop = preloadWelcomeBackdrop(scheme);
 apps/mobile/src/features/connection/WelcomeRouteScreen.tsx|<WelcomeBackdrop />
+packages/contracts/src/relay.ts|liveActivityShowsFinished: Schema.optional(Schema.Boolean),
+apps/mobile/src/features/agent-awareness/registrationPayload.ts|liveActivityShowsFinished: input.preferences.liveActivityShowsFinished !== false,
+apps/mobile/src/features/agent-awareness/remoteRegistration.ts|body.preferences.liveActivityShowsFinished ?? "",
+apps/mobile/src/persistence/mobile-preferences.ts|preferences.liveActivityShowsFinished = parsed.liveActivityShowsFinished;

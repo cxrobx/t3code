@@ -10624,6 +10624,8 @@
   "ce7093f11451e3be": "Connecté au relais de notifications du Mac mini.",
   "047de4d643fb081b": "Impossible de joindre le relais de notifications du Mac mini. Vérifiez qu’il est lancé et que cet appareil est sur le tailnet.",
   "c8aea11cabfbd1a6": "Connexion au relais de notifications du Mac mini…",
+  "cdf9007e5ccb3f77": "Afficher les fils terminés",
+  "07bfd353f6a4d1d2": "Fils terminés que vous n'avez pas encore ouverts. Désactivé : la Live Activity n'affiche que les fils qui ont besoin de vous et les échecs.",
   "c7b7ceb884664b8e": "Ce message contient une pièce jointe qui ne peut pas être restaurée.",
   "0b183e0210f2132e": ["Impossible de restaurer la pièce jointe : ", ["name"]],
   "7b4c5b2f6a7cacd3": "Le fil a changé. Sélectionnez un message pour revenir en arrière à nouveau.",
@@ -10647,6 +10649,7 @@
     ]
   ],
   "6e8d03df5bcb2e88": "Impossible de modifier à partir d’ici",
+  "a7d5bf6bca11a8b6": "Edit as new message",
   "8d312dd412580772": "Reconnectez-vous à cet environnement et réessayez.",
   "5cc512fd5cc02f57": "Le fichier local n’est pas disponible.",
   "42c2b330d1501e1d": "La pièce jointe est indisponible.",

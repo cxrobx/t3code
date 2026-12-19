@@ -89,12 +89,15 @@ export function attentionAggregate(
   states: ReadonlyArray<RelayAgentActivityState>,
   unread: ReadonlySet<string>,
   nowMs: number,
+  showFinished = true,
 ): CardAggregate | null {
   const rows = states
     .filter((state) =>
       isWaitingPhase(state.phase)
         ? !isExpiredAgentActivityState(state, nowMs)
-        : isTerminalPhase(state) && unread.has(state.threadId),
+        : isTerminalPhase(state) &&
+          unread.has(state.threadId) &&
+          (showFinished || state.phase === "failed"),
     )
     .toSorted(
       (a, b) => priority(a.phase) - priority(b.phase) || b.updatedAt.localeCompare(a.updatedAt),

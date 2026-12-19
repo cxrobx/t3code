@@ -10569,6 +10569,8 @@
   "ce7093f11451e3be": "Conectado à ponte de notificações no Mac mini.",
   "047de4d643fb081b": "Não foi possível alcançar a ponte de notificações no Mac mini. Verifique se ela está em execução e se este dispositivo está na tailnet.",
   "c8aea11cabfbd1a6": "Conectando à ponte de notificações no Mac mini…",
+  "cdf9007e5ccb3f77": "Mostrar threads concluídas",
+  "07bfd353f6a4d1d2": "Threads que terminaram e você ainda não abriu. Desativado: a Live Activity mostra só threads que precisam de você e falhas.",
   "c7b7ceb884664b8e": "Esta mensagem tem um anexo que não pode ser restaurado.",
   "0b183e0210f2132e": ["Não foi possível restaurar o anexo: ", ["name"]],
   "7b4c5b2f6a7cacd3": "A thread mudou. Selecione uma mensagem para voltar novamente.",
@@ -10592,6 +10594,7 @@
     ]
   ],
   "6e8d03df5bcb2e88": "Não foi possível editar a partir daqui",
+  "a7d5bf6bca11a8b6": "Edit as new message",
   "8d312dd412580772": "Reconecte-se a este ambiente e tente novamente.",
   "5cc512fd5cc02f57": "O arquivo local não está disponível.",
   "42c2b330d1501e1d": "O anexo não está disponível.",

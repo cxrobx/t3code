@@ -222,7 +222,10 @@ describe("push bridge delivery choice", () => {
 });
 
 describe("what the card shows", () => {
-  const row = (threadId: string, phase: "running" | "completed" | "waiting_for_input") => ({
+  const row = (
+    threadId: string,
+    phase: "running" | "completed" | "failed" | "waiting_for_input",
+  ) => ({
     environmentId,
     threadId: ThreadId.make(threadId),
     projectTitle: "Project",
@@ -248,6 +251,14 @@ describe("what the card shows", () => {
     );
     expect(card?.activities.map((activity) => activity.threadId)).toEqual(["c", "b"]);
     expect(card?.activeCount).toBe(1);
+  });
+
+  it("leaves finished threads off when the device turns them off, keeping waits and failures", () => {
+    const rows = [row("a", "completed"), row("b", "failed"), row("c", "waiting_for_input")];
+    const unread = new Set(["a", "b"]);
+    const card = attentionAggregate(rows, unread, START, false);
+    expect(card?.activities.map((activity) => activity.threadId)).toEqual(["c", "b"]);
+    expect(attentionAggregate([row("a", "completed")], unread, START, false)).toBeNull();
   });
 
   it("calls a result unread until the thread is opened after it", () => {

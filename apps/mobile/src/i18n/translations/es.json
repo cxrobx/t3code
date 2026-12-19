@@ -10579,6 +10579,8 @@
   "ce7093f11451e3be": "Conectado al puente de notificaciones del Mac mini.",
   "047de4d643fb081b": "No se pudo contactar con el puente de notificaciones del Mac mini. Comprueba que se está ejecutando y que este dispositivo está en la tailnet.",
   "c8aea11cabfbd1a6": "Conectando con el puente de notificaciones del Mac mini…",
+  "cdf9007e5ccb3f77": "Mostrar hilos terminados",
+  "07bfd353f6a4d1d2": "Hilos que terminaron y aún no has abierto. Desactivado: la Actividad en directo solo muestra hilos que te necesitan y fallos.",
   "c7b7ceb884664b8e": "Este mensaje tiene un adjunto que no se puede restaurar.",
   "0b183e0210f2132e": ["No se pudo restaurar el adjunto: ", ["name"]],
   "7b4c5b2f6a7cacd3": "El hilo ha cambiado. Selecciona un mensaje para volver atrás de nuevo.",
@@ -10602,6 +10604,7 @@
     ]
   ],
   "6e8d03df5bcb2e88": "No se pudo editar desde aquí",
+  "a7d5bf6bca11a8b6": "Edit as new message",
   "8d312dd412580772": "Vuelve a conectarte a este entorno e inténtalo de nuevo.",
   "5cc512fd5cc02f57": "El archivo local no está disponible.",
   "42c2b330d1501e1d": "El adjunto no está disponible.",

@@ -53,6 +53,7 @@ export function makeRelayDeviceRegistrationRequest(
       notifyOnInput: true,
       notifyOnCompletion: input.preferences.notificationsOnlyWhenNeeded !== true,
       notifyOnFailure: true,
+      liveActivityShowsFinished: input.preferences.liveActivityShowsFinished !== false,
     },
   };
 }
