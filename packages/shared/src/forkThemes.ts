@@ -98,9 +98,11 @@ export const CX_VAULT_THEME: ThemeDefinition = {
       placeholder: "#6f7061",
       secondaryLabel: "#9a9b8c",
       iconMuted: "#9a9b8c",
-      error: "#f4005f",
-      errorForeground: "#ff4f8b",
-      errorSurface: "#2e1520",
+      // The desktop theme's pink (#f4005f / #ff4f8b / #2e1520) clashed with the coral accent, most
+      // visibly on the composer's stop button. Use the vault's own orange-red, as light mode does.
+      error: "#e5463f",
+      errorForeground: "#f16b65",
+      errorSurface: "#2e1816",
       warning: "#fa8419",
       warningForeground: "#ffa552",
       warningSurface: "#2e2215",
