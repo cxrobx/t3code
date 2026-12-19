@@ -101,3 +101,18 @@ export function sideChatActivityByParent(
   }
   return result;
 }
+
+/** What a side chat's activity changes on its parent's row: it leaves Settled and Snoozed. */
+export function sideChatTriageLift(
+  parent: { readonly settledOverride?: string | null; readonly snoozedUntil?: string | null },
+  entry: SideChatActivityEntry,
+  nowMs: number,
+) {
+  const snoozed = parent.snoozedUntil != null && Date.parse(parent.snoozedUntil) > nowMs;
+  return {
+    ...(parent.settledOverride === "settled"
+      ? { settledOverride: null, settledAt: null, unsettledAt: entry.at }
+      : {}),
+    ...(snoozed ? { snoozedUntil: null, snoozedAt: null } : {}),
+  };
+}

@@ -2,7 +2,7 @@ import { ThreadId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
-import { sideChatActivityByParent } from "./sideChatActivityModel";
+import { sideChatActivityByParent, sideChatTriageLift } from "./sideChatActivityModel";
 
 const NOW = Date.parse("2026-12-19T12:00:00.000Z");
 const at = (minutesAgo: number) => DateTime.makeUnsafe(NOW - minutesAgo * 60_000);
@@ -92,5 +92,25 @@ describe("sideChatActivityByParent", () => {
     expect(sideChatActivityByParent([...threads, asking], NOW).get(parentId)?.activity).toBe(
       "input",
     );
+  });
+});
+
+describe("sideChatTriageLift", () => {
+  const entry = { activity: "working", at: "2026-12-19T11:59:00.000Z" } as const;
+
+  it("takes a snoozed parent out of Snoozed", () => {
+    expect(
+      sideChatTriageLift(
+        { settledOverride: null, snoozedUntil: "2026-12-21T12:00:00.000Z" },
+        entry,
+        NOW,
+      ),
+    ).toEqual({ snoozedUntil: null, snoozedAt: null });
+  });
+
+  it("takes a settled parent out of Settled", () => {
+    expect(
+      sideChatTriageLift({ settledOverride: "settled", snoozedUntil: null }, entry, NOW),
+    ).toEqual({ settledOverride: null, settledAt: null, unsettledAt: entry.at });
   });
 });

@@ -16,11 +16,12 @@ import {
   type SideChatActivity,
   type SideChatActivityEntry,
   sideChatActivityByParent,
+  sideChatTriageLift,
 } from "./sideChatActivityModel";
 
 // CX fork: a parent's row in the thread list follows its side chats. Its own run comes first;
 // otherwise a working side chat shows Working and an unread result shows Done. While either
-// lasts, a Settled parent is listed in the inbox, and a bubble beside the status says the state
+// lasts, a Settled or Snoozed parent is listed in the inbox, and a bubble beside the status says the state
 // comes from a side chat. Opening the parent or the side chat (or settling the row) clears Done.
 
 const EMPTY: ReadonlyMap<string, SideChatActivityEntry> = new Map();
@@ -67,10 +68,9 @@ function withSideChat(
     threadRuntimeIsActive(thread.runtime) ||
     thread.runtime?.status === "idle" ||
     thread.runtime?.status === "failed";
-  const lifted = thread.settledOverride === "settled";
   const row: EnvironmentThreadShell = {
     ...thread,
-    ...(lifted ? { settledOverride: null, settledAt: null, unsettledAt: entry.at } : {}),
+    ...sideChatTriageLift(thread, entry, Date.now()),
     ...(entry.activity === "working" && !ownState ? { remoteWorking: true } : {}),
   };
   activityOfRow.set(row, entry.activity);
@@ -106,7 +106,7 @@ export function forkSideChatDone(thread: EnvironmentThreadShell): boolean {
   return activityOfRow.get(thread) === "done";
 }
 
-/** Settling a parent that only a side chat result keeps in the inbox marks that result seen. */
+/** Settling or snoozing a parent that only a side chat result keeps in the inbox marks it seen. */
 export function forkDismissSideChatDone(thread: EnvironmentThreadShell): void {
   const entry = appAtomRegistry
     .get(forkSideChatActivityAtom)

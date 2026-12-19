@@ -533,6 +533,7 @@ export function useThreadListActions(): {
       }
 
       selectionHaptic();
+      forkDismissSideChatDone(thread);
       const sequence = ThreadUndo.nextSequence();
       const plan = ThreadUndo.planThreadUndo("snooze", thread);
       // Pinning clears snooze on the server, so older Unpinned/Settled undos must not re-pin over this snooze.
