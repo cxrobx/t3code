@@ -13,7 +13,10 @@ import type {
 import * as Schema from "effect/Schema";
 
 import { makeAggregateState } from "../../agentActivity/agentActivityAggregate.ts";
-import { isExpiredAgentActivityState } from "../../agentActivity/agentActivityPayloads.ts";
+import {
+  isExpiredAgentActivityState,
+  sanitizeApnsNotificationPayload,
+} from "../../agentActivity/agentActivityPayloads.ts";
 import type { Publication, PublisherSnapshot } from "./activity.ts";
 import type { ApnsSender, DeliveryResult } from "./apns.ts";
 import {
@@ -44,6 +47,13 @@ export class DeviceNotRegistered extends Schema.TaggedError<DeviceNotRegistered>
   "DeviceNotRegistered",
   { deviceId: Schema.String },
 ) {}
+
+export interface NotifyRequest {
+  readonly title: string;
+  readonly body: string;
+  readonly environmentId: string;
+  readonly threadId: string;
+}
 
 export interface BridgeLog {
   readonly info: (message: string, fields?: Record<string, unknown>) => void;
@@ -251,6 +261,38 @@ export class Bridge {
       if (publications.length > 0) this.save();
       const alerting = publications.filter((publication) => this.isNewWait(publication));
       await this.fanOut(alerting);
+    });
+  }
+
+  /**
+   * A message about one thread from another service on the mini (T3 Inbox: "Sent to Home: …"), sent
+   * as an ordinary alert so a tap opens the thread. Returns how many devices it went to.
+   */
+  notify(input: NotifyRequest): Promise<number> {
+    return this.serial(async () => {
+      const notification = sanitizeApnsNotificationPayload({
+        title: input.title,
+        body: input.body,
+        environmentId: input.environmentId,
+        threadId: input.threadId,
+        // No thread (a share that failed before one existed): the tap opens the app.
+        deepLink:
+          input.environmentId && input.threadId
+            ? `/threads/${encodeURIComponent(input.environmentId)}/${encodeURIComponent(input.threadId)}`
+            : "/",
+      });
+      let sent = 0;
+      for (const device of this.devices.values()) {
+        if (device.platform !== "ios" || !device.pushToken) continue;
+        if (!device.preferences.notificationsEnabled) continue;
+        await this.deliver(device.deviceId, {
+          kind: "push_notification",
+          token: device.pushToken,
+          notification,
+        });
+        sent += 1;
+      }
+      return sent;
     });
   }
 

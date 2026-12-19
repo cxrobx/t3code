@@ -415,7 +415,74 @@ describe("push bridge API", () => {
       });
       expect(ok.status).toBe(200);
       expect(bridge.deviceCount()).toBe(1);
+      const noTitle = await fetch(`${url}/v1/notify`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ title: "", body: "x", environmentId: "env-1", threadId: "a" }),
+      });
+      expect(noTitle.status).toBe(400);
+      const notified = await fetch(`${url}/v1/notify`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ title: "T3", body: "x", environmentId: "env-1", threadId: "a" }),
+      });
+      expect(await notified.json()).toEqual({ ok: true, sent: 1 });
     });
+  });
+});
+
+describe("notify from a service on the mini", () => {
+  it("sends one alert per iOS device that wants notifications, opening the thread", async () => {
+    const pushes: Array<{ token: string; notification: unknown }> = [];
+    const apns: ApnsSender = {
+      sendLiveActivity: async () => ({ ok: true, status: 200 }),
+      sendPush: async ({ token, notification }) => {
+        pushes.push({ token, notification });
+        return { ok: true, status: 200 };
+      },
+      close: async () => {},
+    };
+    const bridge = new Bridge({
+      stateFile: null,
+      apns,
+      log: { info: () => {}, warn: () => {} },
+      now: () => START,
+    });
+    const device = (deviceId: string, extra: object) =>
+      bridge.registerDevice({
+        deviceId,
+        label: deviceId,
+        platform: "ios",
+        iosMajorVersion: 26,
+        pushToken: `${deviceId}-token`,
+        preferences,
+        ...extra,
+      });
+    await device("duo", {});
+    await device("muted", { preferences: { ...preferences, notificationsEnabled: false } });
+    await device("tokenless", { pushToken: null });
+    const sent = await bridge.notify({
+      title: "T3",
+      body: "Sent to Home: a reason",
+      environmentId: "env 1",
+      threadId: "thread-9",
+    });
+    expect(sent).toBe(1);
+    expect(pushes).toEqual([
+      {
+        token: "duo-token",
+        notification: {
+          title: "T3",
+          body: "Sent to Home: a reason",
+          environmentId: "env 1",
+          threadId: "thread-9",
+          deepLink: "/threads/env%201/thread-9",
+        },
+      },
+    ]);
+    // A share that failed before a thread existed still reaches him; the tap opens the app.
+    await bridge.notify({ title: "T3", body: "It failed", environmentId: "", threadId: "" });
+    expect(pushes[1]?.notification).toMatchObject({ threadId: "", deepLink: "/" });
   });
 });
 
