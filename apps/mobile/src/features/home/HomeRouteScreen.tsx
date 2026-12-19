@@ -24,6 +24,7 @@ import {
   steadyNavigationThreadShellsAtom,
   useThreadListOnScreen,
 } from "../../state/threads";
+import { useForkSideChatThreads } from "../../fork/sideChatActivity";
 import { useLaunchingThreads, usePendingNewTasks } from "../../state/use-pending-new-tasks";
 import { useWorkspaceState } from "../../state/workspace";
 import {
@@ -75,10 +76,12 @@ export function HomeRouteScreen() {
   useThreadListOnScreen(
     visible && !searching && (!layout.usesSplitView || Boolean(nativePrimaryColumn)),
   );
-  const threads = useLaunchingThreads(
-    useAtomValueWhileVisible(
-      searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
-      visible,
+  const threads = useForkSideChatThreads(
+    useLaunchingThreads(
+      useAtomValueWhileVisible(
+        searching ? searchThreadShellsAtom : steadyNavigationThreadShellsAtom,
+        visible,
+      ),
     ),
   );
   const { environments: workspaceEnvironments, state: catalogState } = useWorkspaceState();

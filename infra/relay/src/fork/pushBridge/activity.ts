@@ -138,10 +138,76 @@ function pendingSubagentRequests(
   return pending;
 }
 
+const isEndedPhase = (phase: string | undefined) => phase === "completed" || phase === "failed";
+
+/**
+ * CX fork: each parent's newest side chat result, for the parent to announce. A stopped or quiet
+ * run has nothing to announce, the same as a thread's own.
+ */
+function latestSideChatResults(
+  threads: ReadonlyArray<OrchestrationV2ThreadShell>,
+): ReadonlyMap<ThreadId, OrchestrationV2ThreadShell> {
+  const latest = new Map<ThreadId, OrchestrationV2ThreadShell>();
+  for (const thread of threads) {
+    const parentId = thread.lineage.parentThreadId;
+    if (thread.lineage.sideChat !== true || parentId === null) continue;
+    if (thread.archivedAt !== null || thread.latestRunCompletedAt == null) continue;
+    if (thread.status !== "completed" && thread.status !== "failed") continue;
+    if (thread.latestRunStopRequested === true || thread.latestRunQuiet === true) continue;
+    const current = latest.get(parentId);
+    if (
+      current?.latestRunCompletedAt == null ||
+      DateTime.isGreaterThan(thread.latestRunCompletedAt, current.latestRunCompletedAt)
+    ) {
+      latest.set(parentId, thread);
+    }
+  }
+  return latest;
+}
+
+/**
+ * The parent's state for a side chat result newer than anything the parent itself has to show.
+ * The parent's own wait, work or newer result comes first. Settling the parent does not hide it:
+ * the result is new since then.
+ */
+function sideChatResultState(
+  input: { environmentId: EnvironmentId; project: Pick<OrchestrationProjectShell, "id" | "title"> },
+  parent: OrchestrationV2ThreadShell,
+  own: RelayAgentActivityState | null,
+  sideChat: OrchestrationV2ThreadShell | undefined,
+): RelayAgentActivityState | null {
+  if (sideChat?.latestRunCompletedAt == null) return null;
+  if (own !== null && !isEndedPhase(own.phase)) return null;
+  if (
+    own !== null &&
+    parent.latestRunCompletedAt != null &&
+    !DateTime.isGreaterThan(sideChat.latestRunCompletedAt, parent.latestRunCompletedAt)
+  ) {
+    return null;
+  }
+  // The side chat's run under the parent's identity, so the row names and opens the parent.
+  const state = projectThreadAwarenessV2({
+    ...input,
+    thread: {
+      ...sideChat,
+      id: parent.id,
+      title: parent.title,
+      lineage: parent.lineage,
+      settledOverride: null,
+    },
+  });
+  if (state === null || !isEndedPhase(state.phase)) return null;
+  return {
+    ...state,
+    detail: state.phase === "failed" ? "A side chat failed." : "A side chat finished.",
+  };
+}
+
 /** What each listed thread would publish now. Threads with no state are absent. */
 export function desiredThreads(view: ShellView, startedAtMs: number): Map<ThreadId, DesiredThread> {
   const projectById = new Map(view.projects.map((project) => [project.id, project]));
   const subagentRequests = pendingSubagentRequests(view.threads);
+  const sideChatResults = latestSideChatResults(view.threads);
   const desired = new Map<ThreadId, DesiredThread>();
   for (const thread of view.threads) {
     if (thread.archivedAt !== null || !isListedThreadLineage(thread.lineage)) continue;
@@ -160,7 +226,10 @@ export function desiredThreads(view: ShellView, startedAtMs: number): Map<Thread
       asked !== null && asked.kind !== "auth_refresh"
         ? { threadId: asking.id, requestId: asked.id, userOnly: asked.userOnly === true }
         : null;
-    const state = snoozedCompletion(thread, raw) ? null : sanitizeState(raw);
+    const ownState = snoozedCompletion(thread, raw) ? null : sanitizeState(raw);
+    const sideChat = sideChatResults.get(thread.id);
+    const sideChatState = sanitizeState(sideChatResultState(input, thread, ownState, sideChat));
+    const state = sideChatState ?? ownState;
     const unsettled =
       thread.settledOverride === "settled"
         ? sanitizeState(
@@ -176,8 +245,11 @@ export function desiredThreads(view: ShellView, startedAtMs: number): Map<Thread
           ? ownRequest.id
           : null,
       wait,
-      latestRunId: thread.latestRunId,
-      terminalSinceStart: completedAtMs !== null && completedAtMs > startedAtMs,
+      latestRunId: sideChatState !== null ? (sideChat?.latestRunId ?? null) : thread.latestRunId,
+      terminalSinceStart:
+        sideChatState !== null
+          ? (epochMillis(sideChat?.latestRunCompletedAt) ?? 0) > startedAtMs
+          : completedAtMs !== null && completedAtMs > startedAtMs,
       unsettledCompletion: unsettled?.phase === "completed" ? unsettled : null,
     });
   }

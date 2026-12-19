@@ -27,6 +27,7 @@ import {
   steadyShellsHoldingAtom,
   threadEnvironment,
 } from "../../state/threads";
+import { forkDismissSideChatDone } from "../../fork/sideChatActivity";
 import { queuedThreadKeysAtom } from "../../state/use-thread-outbox";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
@@ -198,6 +199,7 @@ function useThreadActionExecutor(
         return false;
       }
       if (action === "unsettle") ThreadUndo.invalidate("settle", key);
+      if (action === "settle") forkDismissSideChatDone(thread);
       onStarted?.();
       const result = await withThreadDismissal(
         key,

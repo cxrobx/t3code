@@ -59,8 +59,29 @@ export function unreadThreadIds(view: ShellView, nowMs: number): ReadonlySet<str
         : completedAtMs > DateTime.toEpochMillis(visited);
     if (isUnread) unread.add(thread.id);
   }
+  // A side chat's result is announced on its parent (activity.ts), so it is unread there until
+  // the side chat, or the parent after it finished, is opened.
+  const lastVisitedMs = new Map(
+    view.threads.map((thread) => [thread.id, epochMillis(thread.lastVisitedAt)] as const),
+  );
+  for (const thread of view.threads) {
+    const parentId = thread.lineage.parentThreadId;
+    if (thread.lineage.sideChat !== true || parentId === null || thread.archivedAt !== null)
+      continue;
+    if (thread.status !== "completed" && thread.status !== "failed") continue;
+    const completedAtMs = epochMillis(thread.latestRunCompletedAt);
+    if (completedAtMs === null || nowMs - completedAtMs > UNREAD_FOR_MS) continue;
+    const seenAtMs = Math.max(
+      epochMillis(thread.lastVisitedAt) ?? Number.NEGATIVE_INFINITY,
+      lastVisitedMs.get(parentId) ?? Number.NEGATIVE_INFINITY,
+    );
+    if (completedAtMs > seenAtMs) unread.add(parentId);
+  }
   return unread;
 }
+
+const epochMillis = (value: DateTime.Utc | null | undefined) =>
+  value == null ? null : DateTime.toEpochMillis(value);
 
 const priority = (phase: string) => (isWaitingPhase(phase) ? 0 : phase === "failed" ? 1 : 2);
 

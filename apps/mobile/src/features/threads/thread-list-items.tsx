@@ -148,6 +148,8 @@ import {
   threadListRowAccessibilityLabel,
   type ThreadListStatus,
 } from "./threadList";
+import { forkSideChatDone } from "../../fork/sideChatActivity";
+import { forkSideChatStatus } from "../../fork/SideChatBubble";
 import { QueuedMessageIcon } from "./queued-message-icon";
 import { shouldFadeThreadRow } from "./thread-row-emphasis";
 import { ThreadSearchMatchExcerpt } from "./thread-search-match";
@@ -1433,7 +1435,8 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
 
   const rawStatus = resolveThreadListStatus(thread);
   const status = resolveThreadListRowStatus(thread);
-  const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
+  const isUnread =
+    status === "ready" && (threadHasUnseenCompletion(thread) || forkSideChatDone(thread));
   const showsWoke = status === "ready" && props.wokeAt !== null;
   const liveSyncing = useAtomValue(staleThreadRowEnvironmentIdsAtom, (ids) =>
     ids.has(thread.environmentId),
@@ -2208,7 +2211,7 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
   const showsError =
     (rawStatus === "failed" || rawStatus === "limited") && Boolean(thread.runtime?.lastError);
   const hasTopTrailing = Boolean(props.hasQueuedMessages || pinnedRow || hostPressure);
-  const statusNode = pendingSync ? (
+  const ownStatusNode = pendingSync ? (
     <Text className={cn("text-xs", rowItemContent.tone.time)}>{pendingLabel}</Text>
   ) : showsWoke ? (
     <ThreadRowStatus
@@ -2232,6 +2235,11 @@ export const ThreadListRow = memo(function ThreadListRow(props: {
       }}
     />
   ) : undefined;
+  const statusNode = forkSideChatStatus(
+    thread,
+    selected ? selectedThreadRowColors.iconTintClassName : null,
+    ownStatusNode,
+  );
   const replacesProjectIcon =
     selectionMode &&
     !grouped &&

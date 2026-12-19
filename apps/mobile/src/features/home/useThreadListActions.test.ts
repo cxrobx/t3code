@@ -137,6 +137,7 @@ vi.mock("../../state/atom-registry", async () => {
 vi.mock("../../state/use-atom-command", () => ({
   useAtomCommand: (command: unknown) => command,
 }));
+vi.mock("../../fork/sideChatActivity", () => ({ forkDismissSideChatDone: () => undefined }));
 vi.mock("../../state/use-thread-outbox", () => ({ queuedThreadKeysAtom: "queued-thread-keys" }));
 vi.mock("../../state/thread-order", () => ({
   threadDropBusyAtom: "thread-drop-busy",

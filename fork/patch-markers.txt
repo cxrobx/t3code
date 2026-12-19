@@ -53,3 +53,7 @@ packages/contracts/src/relay.ts|liveActivityShowsFinished: Schema.optional(Schem
 apps/mobile/src/features/agent-awareness/registrationPayload.ts|liveActivityShowsFinished: input.preferences.liveActivityShowsFinished !== false,
 apps/mobile/src/features/agent-awareness/remoteRegistration.ts|body.preferences.liveActivityShowsFinished ?? "",
 apps/mobile/src/persistence/mobile-preferences.ts|preferences.liveActivityShowsFinished = parsed.liveActivityShowsFinished;
+apps/mobile/src/features/home/HomeRouteScreen.tsx|const threads = useForkSideChatThreads(
+apps/mobile/src/features/threads/thread-list-items.tsx|(threadHasUnseenCompletion(thread) || forkSideChatDone(thread))
+apps/mobile/src/features/threads/thread-list-items.tsx|const statusNode = forkSideChatStatus(
+apps/mobile/src/features/home/useThreadListActions.ts|if (action === "settle") forkDismissSideChatDone(thread);
