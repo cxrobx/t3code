@@ -7,8 +7,9 @@ Never commit this script's output. Sources:
   apps/mobile/assets/fork/welcome-nebula-source.jpg  the nebula photo (local only; a copy is in
                                                      ~/Pictures/CX/cx-nebula/nebula.jpg)
   apps/mobile/assets/fork/SpaceGrotesk-700.ttf       CX Ventures' display face (SIL OFL 1.1)
-The motion is apps/mobile/src/fork/welcomeMotion.ts. The splash is its frame 0, so FRAME0 there
-and the FRAME0_* numbers here must agree. Writes the fourteen upstream asset paths in place, dark and light.
+The motion is apps/mobile/src/fork/welcomeMotion.ts and the full-screen nebula behind Welcome is
+apps/mobile/src/fork/WelcomeBackdrop.tsx. The splash is Welcome's frame 0, so FRAME0_RISE here and
+there must agree. Writes the fourteen upstream images in place plus the fork's backdrops and scrims.
 """
 
 import numpy as np
@@ -16,10 +17,15 @@ from PIL import Image, ImageFilter, ImageFont, ImageDraw
 
 A = "apps/mobile/assets"
 W, H = 1920, 1140  # the 640 x 380 art at 3x
-# Frame 0 of welcomeMotion.ts at 3x: everything sits 96 px low, the nebula at 35% and 108%.
-FRAME0_RISE, FRAME0_OPACITY, FRAME0_SCALE = 96, 0.35, 1.08
-# The mark layer (420 x 324) rests centred at (960, 408) on the nebula, (960, 504) on the splash.
-MARK_W, MARK_H, MARK_REST = 420, 324, (750, 246)
+# Frame 0 of welcomeMotion.ts at 3x sits 96 px low (FRAME0_RISE there).
+FRAME0_RISE = 96
+MARK_W, MARK_H = 420, 324
+# The launch splash and Welcome's backdrop: a tall 1 x 3 image the screen covers. Cover fits its width
+# to the window on any phone, so the art's 1920 x 1140 band sits at its centre, as Welcome expects.
+TW, TH = 1920, 5760
+BAND_TOP = (TH - H) // 2
+MARK_SPLASH = (750, BAND_TOP + 246 + FRAME0_RISE)  # the mark's top-left on the splash
+OUT_W, OUT_H = 1440, 4320  # written at this size: enough for the Duo's inner screen
 BACKGROUND = {"dark": 0.0, "light": 1.0}
 
 
@@ -52,16 +58,28 @@ def gaussian(shape, cx, cy, sx, sy=None):
     return np.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2) / 2)
 
 
-# The nebula, cropped clear of the photo's ragged mosaic edges, at the art's 1920 x 1140.
+# The nebula fills the tall image: a 784 px wide slice of the photo around its bright core, about 2.4x,
+# clear of the ragged mosaic edges. Above and below the photo it continues mirrored and fades out.
 photo = Image.open(f"{A}/fork/welcome-nebula-source.jpg").convert("RGB")
-nebula = np.asarray(photo.crop((180, 256, 1819, 1229)).resize((W, H), Image.LANCZOS)).astype(float) / 255
+CORE_X, CORE_Y, CORE_ROW, SLICE = 930, 640, 2900, 784
+x0, top, bottom = CORE_X - SLICE // 2, 16, 1230  # the photo's own black border ends at 12 and starts at 1234
+scale = TW / SLICE
+strip = np.asarray(photo.crop((x0, top, x0 + SLICE, bottom))).astype(float) / 255
+first = round(CORE_ROW - (CORE_Y - top) * scale)  # the photo's first row in the tall image
+rows = strip.shape[0]
+above, below = int(np.ceil(first / scale)), int(np.ceil((TH - first) / scale)) - rows
+column = np.concatenate([strip[:above][::-1], strip, strip[rows - below :][::-1]])
+column = Image.fromarray((column * 255).round().astype(np.uint8), "RGB")
+column = np.asarray(column.resize((TW, round(column.height * scale)), Image.LANCZOS)).astype(float) / 255
+start_row = round(above * scale) - first
+nebula = column[start_row : start_row + TH]
 shown = np.clip(saturate(nebula, 0.95) * 0.86, 0, 1)
-
-y, x = (np.mgrid[:H, :W] + 0.5) / [[[H]], [[W]]]
-radius = np.sqrt(((x - 0.5) / 0.5) ** 2 + ((y - 0.5) / 0.5) ** 2) / np.sqrt(2)
-vignette = (1 - 0.7 * np.clip((radius - 0.5) / 0.5, 0, 1))[..., None]
-# The art box meets the screen on every side, so the nebula fades fully into the background.
-edge = (smoothstep(0, 0.17, np.minimum(x, 1 - x)) * smoothstep(0, 0.22, np.minimum(y, 1 - y)))[..., None]
+row = np.arange(TH)[:, None, None] + 0.5
+photo_end = first + rows * scale
+# Full strength over the photo; the mirrored part fades out over 520 px.
+fade = smoothstep(first - 520, first + 40, row) * (1 - smoothstep(photo_end - 40, photo_end + 520, row))
+xs = (np.arange(TW)[None, :, None] + 0.5) / TW
+sides = 1 - 0.35 * smoothstep(0.32, 0.5, np.abs(xs - 0.5))  # darkens the sides; dark only
 
 # CX: Space Grotesk Bold, chrome tinted with the nebula's colours, the nebula faintly through it.
 font = ImageFont.truetype(f"{A}/fork/SpaceGrotesk-700.ttf", 1200)
@@ -94,8 +112,8 @@ positions = [q for q, _ in stops]
 chrome = np.dstack(
     [np.interp(p, positions, [int(h[i : i + 2], 16) / 255 for _, h in stops]) for i in (0, 2, 4)]
 )
-rx, ry = MARK_REST
-under = (shown * vignette)[ry : ry + MARK_H, rx : rx + MARK_W]
+rx, ry = MARK_SPLASH
+under = (shown * sides * fade)[ry : ry + MARK_H, rx : rx + MARK_W]
 texture = np.clip(saturate(nebula[ry : ry + MARK_H, rx : rx + MARK_W] * 1.4, 1.2), 0, 1)
 base = 0.93 * chrome + 0.07 * under
 overlay = np.where(base <= 0.5, 2 * base * texture, 1 - 2 * (1 - base) * (1 - texture))
@@ -141,25 +159,27 @@ head_glow = gaussian((132, 384), 330, 66, 15) * 0.5
 meteor_c, meteor_a = over(np.ones((132, 384, 3)), head, np.broadcast_to([0.82, 0.88, 1.0], (132, 384, 3)), np.maximum(tail, head_glow))
 meteor = rgba(meteor_c, meteor_a)
 
+# The fade that rises under Welcome's buttons, stretched over the screen (8 x 512, fill).
+t = (np.arange(512)[:, None] + 0.5) / 512 * np.ones((1, 8))
+scrim_alpha = 0.86 * smoothstep(0.40, 0.54, t) + 0.1 * smoothstep(0.54, 0.75, t)
+
 for scheme, sub in (("dark", ""), ("light", "light/")):
     bg = BACKGROUND[scheme]
-    art = shown * vignette if scheme == "dark" else shown
-    horizon = art * edge + bg * (1 - edge)
-    Image.fromarray((horizon * 255).round().astype(np.uint8), "RGB").save(f"{A}/welcome-motion/{sub}horizon.jpg", quality=92)
+    art = shown * sides if scheme == "dark" else shown
+    backdrop = art * fade + bg * (1 - fade)
     mark = marks[scheme]
+    tall = Image.fromarray((backdrop * 255).round().astype(np.uint8), "RGB")
+    tall.resize((OUT_W, OUT_H), Image.LANCZOS).save(f"{A}/fork/welcome-backdrop-{scheme}.jpg", quality=88)
+    rgba([bg] * 3, scrim_alpha).save(f"{A}/fork/welcome-scrim-{scheme}.png")
+    # The band's own nebula slot is unused (welcomeMotion.ts hides it): a tiny plain image.
+    Image.new("RGB", (64, 38), (round(bg * 255),) * 3).save(f"{A}/welcome-motion/{sub}horizon.jpg")
     mark.save(f"{A}/welcome-motion/{sub}mark.png")
     glow.save(f"{A}/welcome-motion/{sub}orbits.png")
     glint.save(f"{A}/welcome-motion/{sub}light.png")
     spike.save(f"{A}/welcome-motion/{sub}trail.png")
     meteor.save(f"{A}/welcome-motion/{sub}spark.png")
 
-    # The launch splash: frame 0, the nebula low, dim and slightly large, CX already in place.
-    splash = Image.new("RGB", (W, H), (round(bg * 255),) * 3)
-    sw, sh = round(W * FRAME0_SCALE), round(H * FRAME0_SCALE)
-    big_nebula = Image.fromarray((horizon * 255).round().astype(np.uint8), "RGB").resize((sw, sh), Image.LANCZOS)
-    layer = Image.new("RGB", (W, H), (round(bg * 255),) * 3)
-    layer.paste(big_nebula, (round(W / 2 - sw / 2), round(H / 2 + FRAME0_RISE - sh / 2)))
-    splash = Image.blend(splash, layer, FRAME0_OPACITY)
-    splash.paste(mark, (MARK_REST[0], MARK_REST[1] + FRAME0_RISE), mark)
-    splash.save(f"{A}/splash/welcome-{scheme}.png")
-    print(f"{scheme}: wrote the splash and the six intro layers")
+    # The launch splash: the backdrop at full strength with CX where Welcome's frame 0 draws it.
+    tall.paste(mark, MARK_SPLASH, mark)
+    tall.resize((OUT_W, OUT_H), Image.LANCZOS).save(f"{A}/splash/welcome-{scheme}.png", optimize=True)
+    print(f"{scheme}: wrote the splash, the backdrop and the intro layers")

@@ -18,6 +18,7 @@ import { releaseLaunchSplashForWelcome } from "../../lib/launch-splash";
 import { resetRootStack } from "../../lib/root-stack-reset";
 import { rootNavigationRef, whenRootNavigationReady } from "../../lib/rootNavigation";
 import { environmentCatalog } from "../../connection/catalog";
+import { WelcomeBackdrop } from "../../fork/WelcomeBackdrop";
 import { accountSheetPresentedAtom, openAccount } from "../layout/account-presentation";
 
 // Backgrounds match the native splash and the edges of the welcome artwork.
@@ -99,6 +100,7 @@ export function WelcomeRouteScreen() {
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background }}>
       {focused ? <StatusBar barStyle={colors.statusBar} /> : null}
+      <WelcomeBackdrop />
       <ScreenScrollView
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}

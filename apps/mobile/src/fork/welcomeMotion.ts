@@ -1,6 +1,6 @@
 // The CX nebula intro's motion, driving upstream's layer slots with fork/welcome-art.py's art:
-// horizon = nebula, orbits = glow behind CX, light/trail = star glint and spike, spark = meteor.
-// Frame 0 must match the launch splash, which welcome-art.py draws with the FRAME0 numbers.
+// orbits = glow behind CX, light/trail = star glint and spike, spark = meteor. The nebula itself is
+// the full-screen WelcomeBackdrop. Frame 0 must match the launch splash (FRAME0_RISE).
 import { layers } from "@t3tools/client-runtime/welcome-motion";
 
 type Layer = (typeof layers)[number];
@@ -21,8 +21,8 @@ const glints = [
 // Shooting star: from, to (art units), start and length (ms).
 const meteor = { x0: 70, y0: 26, x1: 318, y1: 78, start: 640, length: 820 } as const;
 
-/** Frame 0, which the launch splash is drawn as (fork/welcome-art.py repeats these numbers). */
-export const FRAME0 = { rise: 32, nebulaOpacity: 0.35, nebulaScale: 1.08 } as const;
+/** Frame 0 is 32 art units low; welcome-art.py draws CX there on the launch splash. */
+export const FRAME0_RISE = 32;
 
 function step(ms: number, begin: number, length: number) {
   "worklet";
@@ -47,11 +47,9 @@ export function motion(layer: Layer, ms: number) {
     scaleY = scaleX,
     rotation = 0,
   ) => ({ x: x - layer.width / 2, y: y - layer.height / 2, opacity, scaleX, scaleY, rotation });
-  const rise = 32 * (1 - ease(step(ms, 0, 1120)));
-  if (layer.name === "horizon") {
-    const dawn = smooth(step(ms, 0, 1150));
-    return position(320, 190 + rise, 0.35 + 0.65 * dawn, 1.08 - 0.08 * ease(step(ms, 0, 1900)));
-  }
+  const rise = FRAME0_RISE * (1 - ease(step(ms, 0, 1120)));
+  // The nebula is the full-screen WelcomeBackdrop, so the band's own nebula slot stays empty.
+  if (layer.name === "horizon") return position(320, 190, 0);
   if (layer.name === "orbits") {
     const t = step(ms, 150, 1250);
     return position(320, 135 + rise, 0.9 * smooth(t), 0.72 + 0.28 * ease(t));

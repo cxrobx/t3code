@@ -52,7 +52,10 @@ export function applyForkConfig(
     // silently undoing the fork's patches.
     updates: { ...rewritten.updates, enabled: false },
     // Several windows side by side on the iPhone Duo and iPad.
-    plugins: [...(rewritten.plugins ?? []), "./plugins/withForkMultipleWindows.cjs"],
+    plugins: [
+      ...(rewritten.plugins ?? []).map(withFullScreenSplash),
+      "./plugins/withForkMultipleWindows.cjs",
+    ],
     ios: {
       ...rewritten.ios,
       appleTeamId: teamId,
@@ -65,4 +68,16 @@ export function applyForkConfig(
       entitlements: { ...rewritten.ios?.entitlements, "aps-environment": "development" },
     },
   };
+}
+
+type PluginEntry = NonNullable<ExpoConfig["plugins"]>[number];
+
+/**
+ * The CX nebula splash is a tall image (fork/welcome-art.py) that covers the screen. Cover fits its
+ * width to the window at any phone shape, which is where Welcome expects frame 0 of its art.
+ */
+function withFullScreenSplash(plugin: PluginEntry): PluginEntry {
+  if (!Array.isArray(plugin) || plugin[0] !== "expo-splash-screen") return plugin;
+  const options = (plugin[1] ?? {}) as Record<string, unknown> & { ios?: Record<string, unknown> };
+  return [plugin[0], { ...options, ios: { ...options.ios, resizeMode: "cover" } }];
 }

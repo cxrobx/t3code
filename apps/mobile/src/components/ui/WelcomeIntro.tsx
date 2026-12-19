@@ -25,6 +25,7 @@ import {
   splashLift,
 } from "@t3tools/client-runtime/welcome-motion";
 
+import { preloadWelcomeBackdrop } from "../../fork/WelcomeBackdrop";
 import { motion } from "../../fork/welcomeMotion";
 import { useLaunchSplashHidden } from "../../lib/launch-splash";
 import { useControlTheme } from "./useControlTheme";
@@ -57,13 +58,15 @@ const decoded: Partial<Record<Scheme, Record<LayerName, ImageRef>>> = {};
  * frame its view mounts; a source loads a few frames later, which shows as a blank flash.
  */
 export async function preloadWelcomeArt(scheme: Scheme) {
-  if (decoded[scheme]) return;
+  const backdrop = preloadWelcomeBackdrop(scheme);
+  if (decoded[scheme]) return backdrop;
   const names = Object.keys(sources[scheme]) as LayerName[];
   const refs = await Promise.all(names.map((name) => Image.loadAsync(sources[scheme][name])));
   decoded[scheme] = Object.fromEntries(names.map((name, i) => [name, refs[i]])) as Record<
     LayerName,
     ImageRef
   >;
+  await backdrop;
 }
 
 const AnimatedImage = Animated.createAnimatedComponent(Image);
