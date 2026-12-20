@@ -52,9 +52,11 @@ export function applyForkConfig(
     // silently undoing the fork's patches.
     updates: { ...rewritten.updates, enabled: false },
     // Several windows side by side on the iPhone Duo and iPad.
+    // Siri and Action-button commands, and the share sheet's fire-and-forget box.
     plugins: [
-      ...(rewritten.plugins ?? []).map(withFullScreenSplash),
+      ...withForkShareBox((rewritten.plugins ?? []).map(withFullScreenSplash)),
       "./plugins/withForkMultipleWindows.cjs",
+      "./plugins/withForkAppIntents.cjs",
     ],
     ios: {
       ...rewritten.ios,
@@ -71,6 +73,18 @@ export function applyForkConfig(
 }
 
 type PluginEntry = NonNullable<ExpoConfig["plugins"]>[number];
+
+/**
+ * Mods run in reverse order, so the share box goes just before the extension's display-name plugin
+ * (itself registered before expo-sharing) to run once the extension exists. Personal Team builds have
+ * no extension, and no box.
+ */
+function withForkShareBox(plugins: PluginEntry[]): PluginEntry[] {
+  const at = plugins.indexOf("./plugins/withShareExtensionDisplayName.cjs");
+  return at < 0
+    ? plugins
+    : [...plugins.slice(0, at), "./plugins/withForkShareBox.cjs", ...plugins.slice(at)];
+}
 
 /**
  * The CX nebula splash is a tall image (fork/welcome-art.py) that covers the screen. Cover fits its

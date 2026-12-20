@@ -85,5 +85,12 @@ public final class CXForkNativeModule: Module {
     Function("finishAnswer") { (id: String) in
       DispatchQueue.main.async { CXForkAnswers.shared.finish(id) }
     }
+
+    // The share sheet reads this to draw itself light or dark as the app does ("light", "dark" or
+    // "system"), from the App Group expo-sharing set up (group.<bundle id>).
+    Function("setShareAppearance") { (mode: String) in
+      guard let id = Bundle.main.bundleIdentifier else { return }
+      UserDefaults(suiteName: "group.\(id)")?.set(mode, forKey: "cxShareAppearance")
+    }
   }
 }

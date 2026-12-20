@@ -37,6 +37,7 @@ import {
 } from "../../../lib/materialYouPalette";
 import { materialYouPaletteToMobileThemeVariables } from "../../../lib/materialYouTheme";
 import { getMobileThemeRuntimeVariables } from "../../../lib/mobileThemeVariables";
+import { forkSyncShareAppearance } from "../../../fork/shareAppearance";
 import type { MobileThemeVariables } from "../../../lib/mobileTheme";
 import {
   createMobileThemePairPatch,
@@ -183,6 +184,7 @@ function applyThemeRuntime(next: MobileThemeRuntimeState) {
     }
   }
   appliedRuntimeState = next;
+  forkSyncShareAppearance(next);
 }
 
 function currentRuntimeState() {
