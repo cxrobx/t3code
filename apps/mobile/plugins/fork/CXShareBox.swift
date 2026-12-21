@@ -265,22 +265,6 @@ struct CXShareSheetView: View {
           .font(CXShareStyle.font(16, relativeTo: .body))
           .foregroundStyle(color(CXShareStyle.muted))
         Spacer()
-        Button(action: model.send) {
-          ZStack {
-            Circle().fill(color(CXShareStyle.accent))
-            if model.sending {
-              ProgressView().tint(color(CXShareStyle.onAccent))
-            } else {
-              Image(systemName: "arrow.up")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(color(CXShareStyle.onAccent))
-            }
-          }
-          .frame(width: 36, height: 36)
-          .opacity(model.shared == nil ? 0.4 : 1)
-        }
-        .disabled(model.sending || model.shared == nil || model.voice == .starting || model.voice == .transcribing)
-        .accessibilityLabel("Send")
       }
     }
     .padding(.horizontal, 16)
@@ -338,6 +322,26 @@ struct CXShareSheetView: View {
     .background(color(CXShareStyle.card), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
   }
 
+  /// Beside the mic, as in the app's composer. The prompt is optional, so it sends an empty box too.
+  private var sendButton: some View {
+    Button(action: model.send) {
+      ZStack {
+        Circle().fill(color(CXShareStyle.accent))
+        if model.sending {
+          ProgressView().tint(color(CXShareStyle.onAccent))
+        } else {
+          Image(systemName: "arrow.up")
+            .font(.system(size: 16, weight: .bold))
+            .foregroundStyle(color(CXShareStyle.onAccent))
+        }
+      }
+      .frame(width: 34, height: 34)
+      .opacity(model.shared == nil ? 0.4 : 1)
+    }
+    .disabled(model.sending || model.shared == nil || model.voice == .starting || model.voice == .transcribing)
+    .accessibilityLabel("Send")
+  }
+
   private var micButton: some View {
     Button(action: model.toggleVoice) {
       ZStack {
@@ -370,9 +374,13 @@ struct CXShareSheetView: View {
       }
     }
     .padding(14)
-    .padding(.trailing, model.voiceAvailable ? 40 : 0)
+    .padding(.trailing, model.voiceAvailable ? 80 : 40)
     .overlay(alignment: .bottomTrailing) {
-      if model.voiceAvailable { micButton.padding(8) }
+      HStack(spacing: 6) {
+        if model.voiceAvailable { micButton }
+        sendButton
+      }
+      .padding(8)
     }
     .background(color(CXShareStyle.field), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     .overlay(
