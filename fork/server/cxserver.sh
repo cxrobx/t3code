@@ -124,6 +124,23 @@ use_official() {
   fi
 }
 
+# A service switch kills the invoking agent and can strand a half-finished update.
+inside_t3() {
+  [[ -n ${T3CODE_THREAD_ID:-}${T3_BOOT_SERVICE_UNIT:-}${T3_SERVICE_LAUNCHER_CONTEXT:-} ]] && return 0
+  local pid=$PPID name
+  while [[ $pid =~ ^[0-9]+$ && $pid -gt 1 ]]; do
+    name=$(ps -p "$pid" -o comm=) || return 0
+    case ${name##*/} in t3|t3-server|T3\ Code|T3\ Code\ Helper*) return 0 ;; esac
+    pid=$(ps -p "$pid" -o ppid= | tr -d ' ') || return 0
+  done
+  return 1
+}
+
+case ${1:-status} in
+  fork|official)
+    if inside_t3; then die "Switch services from a terminal outside T3. Status and build are safe here."; fi ;;
+esac
+
 case ${1:-status} in
   status) status ;;
   build) build ;;
