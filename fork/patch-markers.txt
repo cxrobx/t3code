@@ -66,3 +66,4 @@ apps/mobile/src/features/shortcuts/appShortcutsRuntime.ts|const forkShortcuts = 
 apps/mobile/src/features/shortcuts/appShortcutsRuntime.ts|const unsubscribeFork = forkShortcuts.subscribe(() => recents.republish());
 apps/mobile/src/App.tsx|if (!forkSupportsAppShortcuts(Platform.OS) || publishedLocale.current === locale) return;
 pnpm-workspace.yaml|expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
+apps/mobile/src/features/threads/ThreadHeader.tsx|if (props.thread) titleMenu.push(forkThreadTitleCopyMenu(props.thread, m));
