@@ -2020,6 +2020,16 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
       ).toEqual({ tools: [{ name: "preview_open", description: "Opens a browser preview." }] });
       expect(yield* deferring.listed).toEqual(["delegate_task", "preview_open", "tool_search"]);
 
+      const exact = yield* deferring.call("tool_search", { query: "preview_open" });
+      expect(exact.result?.structuredContent).toMatchObject({
+        tools: [{ name: "preview_open", inputSchema: { type: "object" } }],
+      });
+      const incomplete = yield* proxying.call("tool_call", { name: "oversized_budget_tool" });
+      expect(incomplete.result?.content?.[0]?.text).toContain(
+        "Missing required fields for oversized_budget_tool: payload",
+      );
+      expect(incomplete.result?.content?.[0]?.text?.length).toBeLessThan(8000);
+
       // Proxy deferred mode (Antigravity): returns inputSchema, skips disabled tools and list_changed, keeps fixed list.
       const proxySearchRaw = yield* proxying.callRaw("tool_search", { query: "browser" });
       expect(proxySearchRaw).not.toContain("notifications/tools/list_changed");

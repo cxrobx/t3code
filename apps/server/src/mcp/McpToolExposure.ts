@@ -147,7 +147,12 @@ export const make = (
         );
         yield* announceListChanged();
       }
-      return found.map(({ name, description }) => ({ name, description }));
+      // Exact lookups must work even before the client processes list_changed.
+      return found.map(({ name, description, inputSchema }) =>
+        name === query.trim() && utf8Bytes(inputSchema) <= MAX_PROXY_SCHEMA_BYTES
+          ? { name, description, inputSchema }
+          : { name, description },
+      );
     }),
     isListed: (providerSessionId, tool, mode = "deferred") =>
       mode === "deferred-proxy"

@@ -1893,53 +1893,77 @@ const registerToolCall = Effect.fn("McpHttpServer.registerToolCall")(function* (
             },
             getClient: Effect.die("Stateless MCP requests do not expose a client RPC handle."),
           });
-        return server
-          .callTool({
-            name,
-            arguments: withoutUndeclaredToolSummary(
-              (rawArgs as Record<string, unknown> | undefined) ?? {},
-              server.tools.find((candidate) => candidate.tool.name === name)?.tool.inputSchema,
-            ),
-          })
-          .pipe(
-            Effect.provideService(McpSchema.McpServerClient, client),
-            Effect.provideService(McpInvocationContext.McpInvocationContext, invocation),
-            Effect.catch(
-              (
-                error,
-              ): Effect.Effect<
-                McpSchema.CallToolResult,
-                McpSchema.InternalError | McpSchema.InvalidParams
-              > => {
-                if (isMcpInvalidParams(error)) {
-                  const entry = server.tools.find(
-                    (candidate) =>
-                      candidate.tool.name === name &&
-                      isToolRegistrationEnabled(candidate.annotations, client.initializePayload),
-                  );
-                  if (entry !== undefined) {
-                    return Effect.succeed(
-                      new McpSchema.CallToolResult({
-                        isError: true,
-                        content: [
-                          {
-                            type: "text",
-                            text: `${error.message}\nExpected inputSchema: ${encodeJsonText(entry.tool.inputSchema)}`,
-                          },
-                        ],
-                      }),
-                    );
-                  }
-                  return Effect.fail(error);
-                }
-                return Effect.fail(
-                  isMcpInternalError(error)
-                    ? error
-                    : new McpSchema.InternalError({ message: error.message }),
-                );
-              },
-            ),
+        // Look up the current enabled registration before dispatch. A client can
+        // have a deferred tool name but no schema (including a budget-truncated search).
+        const target = server.tools.find(
+          (candidate) =>
+            candidate.tool.name === name &&
+            isToolRegistrationEnabled(candidate.annotations, client.initializePayload),
+        );
+        const schema = target?.tool.inputSchema;
+        const args = withoutUndeclaredToolSummary(
+          (rawArgs as Record<string, unknown> | undefined) ?? {},
+          schema,
+        );
+        const required = (schema as { required?: readonly string[] } | undefined)?.required;
+        const missing = required?.filter((key) => !Object.hasOwn(args, key)) ?? [];
+        if (missing.length > 0) {
+          const serialized = encodeJsonText(schema);
+          const detail =
+            Buffer.byteLength(serialized, "utf8") <= 7500
+              ? serialized
+              : encodeJsonText({ required });
+          return Effect.succeed(
+            new McpSchema.CallToolResult({
+              isError: true,
+              content: [
+                {
+                  type: "text",
+                  text: `Missing required fields for ${name}: ${missing.join(", ")}. Expected inputSchema: ${detail}`,
+                },
+              ],
+            }),
           );
+        }
+        return server.callTool({ name, arguments: args }).pipe(
+          Effect.provideService(McpSchema.McpServerClient, client),
+          Effect.provideService(McpInvocationContext.McpInvocationContext, invocation),
+          Effect.catch(
+            (
+              error,
+            ): Effect.Effect<
+              McpSchema.CallToolResult,
+              McpSchema.InternalError | McpSchema.InvalidParams
+            > => {
+              if (isMcpInvalidParams(error)) {
+                const entry = server.tools.find(
+                  (candidate) =>
+                    candidate.tool.name === name &&
+                    isToolRegistrationEnabled(candidate.annotations, client.initializePayload),
+                );
+                if (entry !== undefined) {
+                  return Effect.succeed(
+                    new McpSchema.CallToolResult({
+                      isError: true,
+                      content: [
+                        {
+                          type: "text",
+                          text: `${error.message}\nExpected inputSchema: ${encodeJsonText(entry.tool.inputSchema)}`,
+                        },
+                      ],
+                    }),
+                  );
+                }
+                return Effect.fail(error);
+              }
+              return Effect.fail(
+                isMcpInternalError(error)
+                  ? error
+                  : new McpSchema.InternalError({ message: error.message }),
+              );
+            },
+          ),
+        );
       }),
   });
 });
