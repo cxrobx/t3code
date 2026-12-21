@@ -82,6 +82,10 @@ public final class CXForkNativeModule: Module {
   public func definition() -> ModuleDefinition {
     Name("CXForkNative")
 
+    View(CXNoScrollEdgeEffectView.self) {
+      ViewName("NoScrollEdgeEffect")
+    }
+
     Function("finishAnswer") { (id: String) in
       DispatchQueue.main.async { CXForkAnswers.shared.finish(id) }
     }
