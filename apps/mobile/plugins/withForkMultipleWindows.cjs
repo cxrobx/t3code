@@ -121,17 +121,13 @@ function withMultipleScenes(config) {
       ...plist.UIApplicationSceneManifest,
       UIApplicationSupportsMultipleScenes: true,
     };
+    // New Window is a dynamic quick action (src/fork/appShortcutsModel.ts), so it sits below the
+    // threads that need Chris. A static item here would always be listed first and take a slot.
     const shortcuts = (plist.UIApplicationShortcutItems ?? []).filter(
       (item) => item.UIApplicationShortcutItemType !== NEW_WINDOW_SHORTCUT,
     );
-    plist.UIApplicationShortcutItems = [
-      ...shortcuts,
-      {
-        UIApplicationShortcutItemType: NEW_WINDOW_SHORTCUT,
-        UIApplicationShortcutItemTitle: "New Window",
-        UIApplicationShortcutItemIconSymbolName: "plus.rectangle.on.rectangle",
-      },
-    ];
+    if (shortcuts.length > 0) plist.UIApplicationShortcutItems = shortcuts;
+    else delete plist.UIApplicationShortcutItems;
     return modConfig;
   });
 }

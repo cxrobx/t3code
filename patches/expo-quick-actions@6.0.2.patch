@@ -1,0 +1,53 @@
+diff --git a/ios/AppDelegate.swift b/ios/AppDelegate.swift
+index 37558e006b606eae26e2e5be6e44afee93590547..54b81c5c352b5a85a30a2a7414c3efc7014c5638 100644
+--- a/ios/AppDelegate.swift
++++ b/ios/AppDelegate.swift
+@@ -17,7 +17,12 @@ public class ExpoQuickActionsAppDelegate: ExpoAppDelegateSubscriber {
+   }
+ 
+   public func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+-    NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: shortcutItem)
++    // CX fork: nobody listens yet on a cold start; ExpoQuickActionsModule delivers it on subscribe.
++    if !quickActionObserving {
++      pendingQuickAction = shortcutItem
++    } else {
++      NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: shortcutItem)
++    }
+     completionHandler(true)
+   }
+ }
+diff --git a/ios/ExpoQuickActionsModule.swift b/ios/ExpoQuickActionsModule.swift
+index 252da492ce374eef886d574a2c38af242de6d6c3..24cd34aa9707b40a8accc4dc4ba6e634b700a94d 100644
+--- a/ios/ExpoQuickActionsModule.swift
++++ b/ios/ExpoQuickActionsModule.swift
+@@ -73,6 +73,12 @@ func toActionObject(item: UIApplicationShortcutItem?) -> ActionObject? {
+ 
+ var initialAction: UIApplicationShortcutItem?
+ 
++// CX fork: under the UIScene life cycle a quick action that cold-starts the app reaches
++// performActionFor before JavaScript listens (launchOptions has no shortcut item), so the
++// notification was lost. Hold it until the first listener, then deliver it as an event.
++var pendingQuickAction: UIApplicationShortcutItem?
++var quickActionObserving = false
++
+ public class ExpoQuickActionsModule: Module {
+     
+     public func definition() -> ModuleDefinition {
+@@ -109,9 +115,17 @@ public class ExpoQuickActionsModule: Module {
+                 name: Notification.Name(onQuickAction),
+                 object: nil
+             )
++            DispatchQueue.main.async {
++                quickActionObserving = true
++                if let item = pendingQuickAction {
++                    pendingQuickAction = nil
++                    NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: item)
++                }
++            }
+         }
+         
+         OnStopObserving {
++            DispatchQueue.main.async { quickActionObserving = false }
+             NotificationCenter.default.removeObserver(
+                 self,
+                 name: Notification.Name(onQuickAction),

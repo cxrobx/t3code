@@ -1,4 +1,3 @@
-import { getMessages } from "gt-react-native";
 import * as QuickActions from "expo-quick-actions";
 import { Platform } from "react-native";
 import type { NavigationState } from "@react-navigation/native";
@@ -15,12 +14,8 @@ import {
 } from "../../persistence/imperative";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { environmentThreadShells } from "../../state/threads";
-import {
-  activeThreadRef,
-  buildShortcutActions,
-  shortcutHref,
-  withRecentThreadShortcut,
-} from "./appShortcuts";
+import { activeThreadRef, shortcutHref, withRecentThreadShortcut } from "./appShortcuts";
+import { createForkAppShortcutsPublisher, forkSupportsAppShortcuts } from "../../fork/appShortcuts";
 
 export interface RecentThreadShortcutsDependencies {
   readonly load: () => Promise<ReadonlyArray<RecentThreadShortcut>>;
@@ -136,8 +131,7 @@ const activeThreadShortcutAtom = Atom.make((get): RecentThreadShortcut | null =>
 
 /** Wired to the root navigation container's state changes. */
 export function recordAppShortcutNavigationState(state: NavigationState): void {
-  // Launcher shortcuts are Android-only; iOS never subscribes to thread shells.
-  if (Platform.OS !== "android") return;
+  if (!forkSupportsAppShortcuts(Platform.OS)) return;
   const next = activeThreadRef(state);
   const current = appAtomRegistry.get(activeThreadRefAtom);
   if (next?.environmentId === current?.environmentId && next?.threadId === current?.threadId) {
@@ -178,17 +172,18 @@ export function installAppShortcuts(navigate: (href: string) => void): () => voi
       navigate(href);
     }
   });
-  if (Platform.OS !== "android") {
+  if (!forkSupportsAppShortcuts(Platform.OS)) {
     return () => {
       disposed = true;
       subscription.remove();
     };
   }
 
+  const forkShortcuts = createForkAppShortcutsPublisher();
   const recents = createRecentThreadShortcuts({
     load: loadRecentThreadShortcuts,
     save: saveRecentThreadShortcuts,
-    publish: async (list) => QuickActions.setItems(buildShortcutActions(list, await getMessages())),
+    publish: forkShortcuts.publish,
   });
   installedRecents = recents;
   const unsubscribe = appAtomRegistry.subscribe(
@@ -203,11 +198,13 @@ export function installAppShortcuts(navigate: (href: string) => void): () => voi
     },
     { immediate: true },
   );
+  const unsubscribeFork = forkShortcuts.subscribe(() => recents.republish());
   return () => {
     disposed = true;
     if (installedRecents === recents) installedRecents = null;
     subscription.remove();
     unsubscribe();
     unsubscribeCatalog();
+    unsubscribeFork();
   };
 }

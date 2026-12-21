@@ -60,3 +60,9 @@ apps/mobile/src/features/home/useThreadListActions.ts|if (action === "settle") f
 apps/mobile/app.config.ts|"./plugins/withShareExtensionDisplayName.cjs", sharingPlugin
 apps/mobile/src/features/settings/appearance/AppearancePreferencesProvider.tsx|forkSyncShareAppearance(next);
 apps/mobile/src/features/layout/createWorkspaceStackNavigator.ios.tsx|setScreens((current) => dropRetainedDetailScreens(current, live));
+apps/mobile/src/features/shortcuts/appShortcutsRuntime.ts|if (!forkSupportsAppShortcuts(Platform.OS)) return;
+apps/mobile/src/features/shortcuts/appShortcutsRuntime.ts|if (!forkSupportsAppShortcuts(Platform.OS)) {
+apps/mobile/src/features/shortcuts/appShortcutsRuntime.ts|const forkShortcuts = createForkAppShortcutsPublisher();
+apps/mobile/src/features/shortcuts/appShortcutsRuntime.ts|const unsubscribeFork = forkShortcuts.subscribe(() => recents.republish());
+apps/mobile/src/App.tsx|if (!forkSupportsAppShortcuts(Platform.OS) || publishedLocale.current === locale) return;
+pnpm-workspace.yaml|expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch

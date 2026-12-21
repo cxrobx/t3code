@@ -143,6 +143,7 @@ import { installAppUpdateChecks } from "./features/updates/app-updates";
 import { markLaunchSettled } from "./lib/launchSettled";
 import { perfProbe } from "./features/development/perf-probe-hooks";
 import { ForkShareHost } from "./fork/ForkShareSheet";
+import { forkSupportsAppShortcuts } from "./fork/appShortcuts";
 import { installForkServices } from "./fork/services";
 import { VoiceDraftHost } from "./fork/VoiceDraftSheet";
 
@@ -396,7 +397,7 @@ function QuickActionsLanguage() {
   const publishedLocale = useRef<string | undefined>(undefined);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the launcher keeps quick action titles from the last publish, so a language switch republishes them
   useEffect(() => {
-    if (Platform.OS !== "android" || publishedLocale.current === locale) return;
+    if (!forkSupportsAppShortcuts(Platform.OS) || publishedLocale.current === locale) return;
     publishedLocale.current = locale;
     republishAppShortcuts();
   }, [locale]);

@@ -456,6 +456,7 @@ patchedDependencies:
   electron-updater@6.8.9: 1155dbd933faab74ff909296e2f5c7fcddd1aa1d150c42683260e7502a3e9293
   expo-audio@58.0.12: ba2ac6874680097b41e03051641696887cc84e875ca157075aa7aeb33e200cb2
   expo-camera@58.0.14: 1764985677bc2215652889506d6505cfed4b3d83b706ce69456cf9865c261c1b
+  expo-quick-actions@6.0.2: 18ff1334afc9434ba5dc8f21b0ed7b11b877d58a9e07b5fdcb7491b1761b5c8b
   expo-modules-core@58.1.0: 664c5922b030643a22ce05bb70f7b24565a100a9fdb3881f8693affbe0ba3d99
   expo-network@58.0.5: 159c2d760d1cd5102e95df51c20600111e7a72096ef0daea8215d50cae48bd98
   expo-sharing@58.0.23: e886a75e866008d250bcbab91b8e7ea430a47fd53fbcb9acfec9d6fb47bc4728
@@ -814,7 +815,7 @@ importers:
         version: 0.2.2(12503aa6a87574a36af5c410483c6fdb)
       expo-quick-actions:
         specifier: ^6.0.2
-        version: 6.0.2(295eb3a88785ced637964e88999aa005)
+        version: 6.0.2(patch_hash=18ff1334afc9434ba5dc8f21b0ed7b11b877d58a9e07b5fdcb7491b1761b5c8b)(295eb3a88785ced637964e88999aa005)
       expo-secure-store:
         specifier: ~58.0.3
         version: 58.0.3(861052346dfdd1a6f487b21362f64eab)
@@ -23280,7 +23281,7 @@ snapshots:
       - react-native-webview
       - react-native-worklets
 
-  expo-quick-actions@6.0.2(295eb3a88785ced637964e88999aa005):
+  expo-quick-actions@6.0.2(patch_hash=18ff1334afc9434ba5dc8f21b0ed7b11b877d58a9e07b5fdcb7491b1761b5c8b)(295eb3a88785ced637964e88999aa005):
     dependencies:
       '@expo/image-utils': 0.8.14(supports-color@8.1.1)(typescript@6.0.3)
       expo: 58.0.26(21442c6c0c06fd7f99a2e39b76bd3d1b)
