@@ -10,9 +10,9 @@ export function withForkAppLinks(markdown: string): string {
 
 /** Opens a link into one of Chris's own apps. Other links stay with upstream's handling. */
 export function openForkAppLink(href: string): boolean {
-  if (!/^cxtasks:/i.test(href)) return false;
+  if (!/^(?:cxtasks|cxmail):/i.test(href)) return false;
   Linking.openURL(href).catch((error: unknown) => {
-    console.warn("[cx-fork] could not open CXTasks", error);
+    console.warn("[cx-fork] could not open the linked app", error);
   });
   return true;
 }

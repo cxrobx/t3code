@@ -36,7 +36,7 @@ apps/mobile/src/features/sharing/IncomingShareProvider.tsx|if (presentForkShare(
 apps/mobile/src/features/threads/ThreadFeed.tsx|markdown: withForkAppLinks(
 apps/mobile/src/features/threads/ThreadFeed.tsx|if (openForkAppLink(presentation.href)) return;
 apps/mobile/src/features/threads/ThreadFeed.tsx|<VoiceDraftButton
-apps/mobile/src/lib/markdownLinks.ts|/^(?:mailto|tel|cxtasks):/i
+apps/mobile/src/lib/markdownLinks.ts|/^(?:mailto|tel|cxtasks|cxmail):/i
 apps/mobile/src/App.tsx|"cxcode://",
 apps/mobile/src/features/settings/SettingsVoiceRouteScreen.tsx|<ForkVoiceDictionarySection />
 apps/mobile/src/features/voice-input/voiceDestination.ts|forkSpeechTranscriptionOptions()

@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { resolveMarkdownLinkPresentation } from "../lib/markdownLinks";
 import { linkTaskNumbers } from "./taskLinks";
 import { findVoiceDrafts } from "./voiceDrafts";
+
+describe("links to Chris's other apps", () => {
+  it("keeps CXTasks and CXMail links tappable, exactly as written, and no other scheme", () => {
+    for (const href of [
+      "cxtasks://task/T69",
+      "cxmail://message/plan%2B1%40mail.example.org?account=me%40example.com&folder=INBOX&uid=10",
+      "cxmail://draft/0278e6ec-4dd4-4661-bd7e-b1cf34edb637",
+    ]) {
+      expect(resolveMarkdownLinkPresentation(href)).toEqual({ kind: "link", href });
+    }
+    expect(resolveMarkdownLinkPresentation("javascript:alert(1)")).toMatchObject({ href: null });
+  });
+});
 
 describe("task links", () => {
   it("links task numbers in prose only", () => {
