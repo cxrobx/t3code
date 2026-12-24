@@ -76,13 +76,12 @@ final class CXShareModel: ObservableObject {
   @Published private(set) var voice = CXShareVoice.State.idle
   /// The last few buffers' loudness, 0 to 1, oldest first, for the waveform.
   @Published private(set) var levels = [CGFloat](repeating: 0, count: CXShareModel.levelCount)
-  static let levelCount = 40
+  static let levelCount = 32
   private lazy var recorder: CXShareVoice = {
     let recorder = CXShareVoice()
     recorder.onLevel = { [weak self] level in
       guard let self else { return }
-      levels.removeFirst()
-      levels.append(level)
+      levels = levels.dropFirst() + [level]
     }
     return recorder
   }()
@@ -365,27 +364,39 @@ struct CXShareSheetView: View {
   }
 
   private var promptField: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      promptText
-      if model.voice == .recording || model.voice == .transcribing {
-        CXShareWaveform(levels: model.levels, tint: color(CXShareStyle.accent))
-          .opacity(model.voice == .transcribing ? 0.4 : 1)
-          .frame(height: 24)
+    promptText
+      .padding(14)
+      .padding(.trailing, model.voiceAvailable ? 80 : 40)
+      .overlay(alignment: .bottomTrailing) {
+        HStack(spacing: 6) {
+          if model.voiceAvailable { micButton }
+          sendButton
+        }
+        .padding(8)
       }
-    }
-    .padding(14)
-    .padding(.trailing, model.voiceAvailable ? 80 : 40)
-    .overlay(alignment: .bottomTrailing) {
-      HStack(spacing: 6) {
-        if model.voiceAvailable { micButton }
-        sendButton
+      .background(color(CXShareStyle.field), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+          .stroke(color(CXShareStyle.border), lineWidth: 1))
+      .overlay(alignment: .top) {
+        if model.voice == .recording || model.voice == .transcribing {
+          levelPill.offset(y: -(CXShareWaveform.pillHeight + 8))
+        }
       }
-      .padding(8)
-    }
-    .background(color(CXShareStyle.field), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    .overlay(
-      RoundedRectangle(cornerRadius: 16, style: .continuous)
-        .stroke(color(CXShareStyle.border), lineWidth: 1))
+  }
+
+  /// Floats above the box, as over the app's composer (ComposerDictationLevelPill): inside it, the
+  /// keyboard can cover the waveform.
+  private var levelPill: some View {
+    CXShareWaveform(levels: model.levels, tint: color(CXShareStyle.text))
+      .frame(width: 160, height: 20)
+      .padding(.horizontal, 12)
+      .frame(height: CXShareWaveform.pillHeight)
+      .background(color(CXShareStyle.field), in: Capsule())
+      .overlay(Capsule().stroke(color(CXShareStyle.muted).opacity(0.4), lineWidth: 1))
+      .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 
   private var promptText: some View {
@@ -404,10 +415,12 @@ struct CXShareSheetView: View {
   }
 }
 
-/// The recording's loudness, newest on the right, like the app's dictation pill: quiet is a dot.
+/// The recording's loudness, newest on the right, drawn as the app's VoiceWaveform draws it.
 struct CXShareWaveform: View {
+  static let pillHeight: CGFloat = 36
   let levels: [CGFloat]
   let tint: Color
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     GeometryReader { box in
@@ -415,12 +428,12 @@ struct CXShareWaveform: View {
         ForEach(levels.indices, id: \.self) { index in
           Capsule()
             .fill(tint)
-            .frame(width: 3, height: max(3, levels[index] * box.size.height))
-            .opacity(0.25 + levels[index] * 0.75)
+            .frame(width: 2, height: 2 + levels[index] * (box.size.height - 2))
+            .opacity(0.22 + levels[index] * 0.78)
         }
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      .animation(.easeOut(duration: 0.08), value: levels)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: levels)
     }
   }
 }
@@ -551,11 +564,11 @@ final class CXShareVoice: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavi
     }
   }
 
-  /// A buffer's peak as the app's waveform reads loudness: silent below -60 dB, square-rooted above.
+  /// A buffer's peak on a decibel scale, -50 dB to -5 dB. The app's square-root scale leaves the bars
+  /// flat for quiet speech, and the web view records without automatic gain.
   private static func level(_ peak: Double) -> CGFloat {
-    let floor = 0.001
-    guard peak > floor else { return 0 }
-    return CGFloat(min(1, ((peak - floor) / (1 - floor)).squareRoot()))
+    guard peak > 0 else { return 0 }
+    return CGFloat(min(1, max(0, (20 * log10(peak) + 50) / 45)))
   }
 
   private static func write(_ pcm: Data, rate: Double, to url: URL) throws {
