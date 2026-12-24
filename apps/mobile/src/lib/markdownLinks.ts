@@ -67,7 +67,7 @@ export function resolveMarkdownLinkPresentation(href: string): MarkdownLinkPrese
   return {
     kind: "link",
     href:
-      /^(?:mailto|tel|cxtasks|cxmail):/i.test(normalized) ||
+      /^(?:mailto|tel|cxtasks|cxmail|woodshed):/i.test(normalized) ||
       parseThreadLinkHref(normalized) !== null
         ? normalized
         : null,

@@ -5,11 +5,13 @@ import { linkTaskNumbers } from "./taskLinks";
 import { findVoiceDrafts } from "./voiceDrafts";
 
 describe("links to Chris's other apps", () => {
-  it("keeps CXTasks and CXMail links tappable, exactly as written, and no other scheme", () => {
+  it("keeps CXTasks, CXMail and Woodshed links tappable, exactly as written, and no other scheme", () => {
     for (const href of [
       "cxtasks://task/T69",
       "cxmail://message/plan%2B1%40mail.example.org?account=me%40example.com&folder=INBOX&uid=10",
       "cxmail://draft/0278e6ec-4dd4-4661-bd7e-b1cf34edb637",
+      "woodshed://piece/prodbylc-sample-these-keys-169",
+      "woodshed://lesson/chord-academy-the-experience/lesson-1",
     ]) {
       expect(resolveMarkdownLinkPresentation(href)).toEqual({ kind: "link", href });
     }
