@@ -66,12 +66,36 @@ final class CXShareOpener: ShareIntoViewController {
   override var next: UIResponder? { host }
 }
 
+// MARK: Quick prompts
+
+/// The one-tap requests. Only the key is sent: T3 Inbox holds the wording (QUICK in ~/Projects/t3-inbox/
+/// inbox.py), so it can change without a build. A screenshot gets its own set, since most show a problem.
+enum CXShareQuick: String {
+  case truth, eli5, useful, what, fix
+
+  var label: String {
+    switch self {
+    case .truth: "Truth check"
+    case .eli5: "ELI5"
+    case .useful: "Useful to me?"
+    case .what: "What\u{2019}s this?"
+    case .fix: "Fix this"
+    }
+  }
+
+  static func choices(for shared: CXShareInbox.Shared) -> [CXShareQuick] {
+    shared.texts.isEmpty && !shared.images.isEmpty ? [.what, .fix, .useful] : [.truth, .eli5, .useful]
+  }
+}
+
 // MARK: Model
 
 @MainActor
 final class CXShareModel: ObservableObject {
   @Published var prompt = ""
   @Published var sending = false
+  /// The quick prompt being sent, whose button shows the progress instead of Send.
+  @Published private(set) var quick: CXShareQuick?
   @Published var problem: String?
   @Published private(set) var shared: CXShareInbox.Shared?
 
@@ -154,10 +178,17 @@ final class CXShareModel: ObservableObject {
     voice = .idle
   }
 
-  /// Sends the item. While recording, the dictation is transcribed into the prompt first.
-  func send() {
+  /// Nothing to send yet, or the box is busy.
+  var blocked: Bool {
+    sending || (shared?.isEmpty ?? true) || voice == .starting || voice == .transcribing
+  }
+
+  /// Sends the item, with a quick prompt when one was tapped; what's typed goes along with it. While
+  /// recording, the dictation is transcribed into the prompt first.
+  func send(_ quick: CXShareQuick? = nil) {
     guard !sending, voice == .idle || voice == .recording, let shared else { return }
     sending = true
+    self.quick = quick
     problem = nil
     Task {
       if voice == .recording, await !transcribe() {
@@ -167,7 +198,7 @@ final class CXShareModel: ObservableObject {
       recorder.discard()
       let prompt = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
       do {
-        try await CXShareInbox.send(shared, prompt: prompt)
+        try await CXShareInbox.send(shared, prompt: prompt, quick: quick)
         finish()
       } catch {
         sending = false
@@ -240,7 +271,15 @@ struct CXShareSheetView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
           preview
-          promptField
+          VStack(spacing: 10) {
+            if let shared = model.shared, !shared.isEmpty { quickButtons(CXShareQuick.choices(for: shared)) }
+            promptField
+          }
+          .overlay(alignment: .top) {
+            if model.voice == .recording || model.voice == .transcribing {
+              levelPill.offset(y: -(CXShareWaveform.pillHeight + 8))
+            }
+          }
           if let problem = model.problem {
             Text(problem)
               .font(CXShareStyle.font(14, relativeTo: .footnote))
@@ -343,10 +382,10 @@ struct CXShareSheetView: View {
 
   /// Beside the mic, as in the app's composer. The prompt is optional, so it sends an empty box too.
   private var sendButton: some View {
-    Button(action: model.send) {
+    Button { model.send() } label: {
       ZStack {
         Circle().fill(color(CXShareStyle.accent))
-        if model.sending {
+        if model.sending && model.quick == nil {
           ProgressView().tint(color(CXShareStyle.onAccent))
         } else {
           Image(systemName: "arrow.up")
@@ -398,14 +437,40 @@ struct CXShareSheetView: View {
       .overlay(
         RoundedRectangle(cornerRadius: 16, style: .continuous)
           .stroke(color(CXShareStyle.border), lineWidth: 1))
-      .overlay(alignment: .top) {
-        if model.voice == .recording || model.voice == .transcribing {
-          levelPill.offset(y: -(CXShareWaveform.pillHeight + 8))
-        }
-      }
   }
 
-  /// Floats above the box, as over the app's composer (ComposerDictationLevelPill): inside it, the
+  /// One tap sends. Side by side while the labels fit, stacked at the larger text sizes.
+  private func quickButtons(_ choices: [CXShareQuick]) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 8) { ForEach(choices, id: \.self, content: quickButton) }
+      VStack(spacing: 8) { ForEach(choices, id: \.self, content: quickButton) }
+    }
+  }
+
+  private func quickButton(_ quick: CXShareQuick) -> some View {
+    Button { model.send(quick) } label: {
+      Text(quick.label)
+        .font(CXShareStyle.font(14, .medium, relativeTo: .subheadline))
+        .foregroundStyle(color(CXShareStyle.accent))
+        .lineLimit(1)
+        .fixedSize()
+        .opacity(model.sending && model.quick == quick ? 0 : 1)
+        .overlay {
+          if model.sending && model.quick == quick { ProgressView().tint(color(CXShareStyle.accent)) }
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(color(CXShareStyle.field), in: Capsule())
+        .overlay(Capsule().stroke(color(CXShareStyle.border), lineWidth: 1))
+        .contentShape(Capsule())
+    }
+    .buttonStyle(CXSharePress())
+    .disabled(model.blocked)
+    .accessibilityLabel(quick.label)
+    .accessibilityHint("Sends this to T3")
+  }
+
+  /// Floats above the quick buttons and the box, as over the app's composer (ComposerDictationLevelPill): inside it, the
   /// keyboard can cover the waveform.
   private var levelPill: some View {
     CXShareWaveform(levels: model.levels, tint: color(CXShareStyle.text))
@@ -423,7 +488,7 @@ struct CXShareSheetView: View {
     TextField(
       "",
       text: $model.prompt,
-      prompt: Text("What should T3 do with this? (optional)")
+      prompt: Text("Or ask something else")
         .foregroundColor(color(CXShareStyle.placeholder)),
       axis: .vertical
     )
@@ -432,6 +497,12 @@ struct CXShareSheetView: View {
     .tint(color(CXShareStyle.accent))
     .lineLimit(3...8)
     .focused($typing)
+  }
+}
+
+private struct CXSharePress: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.opacity(configuration.isPressed ? 0.55 : 1)
   }
 }
 
@@ -862,7 +933,7 @@ enum CXShareInbox {
   }
 
   /// Uploads any images, then asks the inbox to start the thread in the background and answer at once.
-  static func send(_ shared: Shared, prompt: String) async throws {
+  static func send(_ shared: Shared, prompt: String, quick: CXShareQuick? = nil) async throws {
     guard let base else { throw Failure(message: "This build doesn't know where T3 Inbox is.") }
     guard !shared.isEmpty else { throw Failure(message: "Nothing here CX Code can send.") }
     var images: [String] = []
@@ -870,6 +941,7 @@ enum CXShareInbox {
     var body: [String: Any] = ["content": shared.texts.joined(separator: "\n"), "notify": true, "background": true]
     if !images.isEmpty { body["images"] = images }
     if !prompt.isEmpty { body["prompt"] = prompt }
+    if let quick { body["quick"] = quick.rawValue }
     _ = try await post(base + "/send", body: try JSONSerialization.data(withJSONObject: body),
                        type: "application/json")
   }
