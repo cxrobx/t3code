@@ -25,8 +25,14 @@ final class CXShareBoxViewController: UIViewController {
       self?.extensionContext?.cancelRequest(
         withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError))
     }
-    model.finish = { [weak self] in self?.extensionContext?.completeRequest(returningItems: nil) }
-    model.openInApp = { [weak self] in self?.openInApp() }
+    model.finish = { [weak self] in
+      self?.model.stopVoice()
+      self?.extensionContext?.completeRequest(returningItems: nil)
+    }
+    model.openInApp = { [weak self] in
+      self?.model.stopVoice()
+      self?.openInApp()
+    }
     model.load(extensionContext?.inputItems as? [NSExtensionItem] ?? [])
 
     let host = UIHostingController(rootView: CXShareSheetView(model: model))
@@ -38,7 +44,11 @@ final class CXShareBoxViewController: UIViewController {
     view.addSubview(host.view)
     host.didMove(toParent: self)
     model.attachRecorder(to: view)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(hostLeft), name: .NSExtensionHostDidEnterBackground, object: nil)
   }
+
+  @objc private func hostLeft() { model.closeIdleMic() }
 
   /// expo-sharing's flow, run by its controller without showing it: save the items for the app, then open it.
   private func openInApp() {
@@ -87,7 +97,14 @@ final class CXShareModel: ObservableObject {
   }()
   var voiceAvailable: Bool { CXShareVoice.isAvailable }
 
-  func attachRecorder(to view: UIView) { recorder.attach(to: view) }
+  func attachRecorder(to view: UIView) {
+    recorder.attach(to: view)
+    Task { await recorder.openEarly() }
+  }
+
+  func closeIdleMic() {
+    if voice == .idle { recorder.discard() }
+  }
 
   /// Tap to record, tap again to stop; the words are added to the prompt.
   func toggleVoice() {
@@ -100,6 +117,8 @@ final class CXShareModel: ObservableObject {
         do {
           try await recorder.start()
           voice = .recording
+        } catch is CancellationError {
+          voice = .idle
         } catch {
           voice = .idle
           problem = error.localizedDescription
@@ -145,6 +164,7 @@ final class CXShareModel: ObservableObject {
         sending = false
         return
       }
+      recorder.discard()
       let prompt = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
       do {
         try await CXShareInbox.send(shared, prompt: prompt)
@@ -459,6 +479,7 @@ final class CXShareVoice: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavi
 
   private var webView: WKWebView?
   private var loaded = false
+  private var closed = false
   private var onLoad: [() -> Void] = []
   private var starting: CheckedContinuation<Void, Error>?
   private var stopping: CheckedContinuation<Void, Never>?
@@ -482,10 +503,41 @@ final class CXShareVoice: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavi
     webView = web
   }
 
+  /// Opens the mic with the sheet, without recording: opening it through the web view takes long
+  /// enough to lose the first word. Left for the tap when it could disturb other audio, or would ask
+  /// for permission.
+  func openEarly() async {
+    guard #available(iOS 26, *), let webView, AVAudioApplication.shared.recordPermission == .granted else {
+      return
+    }
+    let disturbs = await Task.detached { Self.wouldDisturbAudio() }.value
+    await pageLoaded()
+    guard !disturbs, !closed else { return }
+    webView.evaluateJavaScript("cxOpen()", completionHandler: nil)
+  }
+
+  /// Music would pause, and a car or Bluetooth headset would switch to its call audio. Setting the
+  /// category lists hands-free devices the route doesn't show (after Hex's findsCarOrBluetooth).
+  private nonisolated static func wouldDisturbAudio() -> Bool {
+    let session = AVAudioSession.sharedInstance()
+    if session.isOtherAudioPlaying { return true }
+    let before = (session.category, session.mode, session.categoryOptions)
+    defer { try? session.setCategory(before.0, mode: before.1, options: before.2) }
+    try? session.setCategory(
+      .playAndRecord, mode: .default, options: [.mixWithOthers, .allowBluetoothA2DP, .allowBluetoothHFP])
+    let ports = session.currentRoute.outputs.map(\.portType) + (session.availableInputs ?? []).map(\.portType)
+    return ports.contains { [.carAudio, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE].contains($0) }
+  }
+
+  private func pageLoaded() async {
+    if !loaded { await withCheckedContinuation { done in onLoad.append { done.resume() } } }
+  }
+
   func start() async throws {
     guard let webView else { throw Failure(message: "Dictation isn't available on this iPhone.") }
+    closed = false
     pcm = Data()
-    if !loaded { await withCheckedContinuation { done in onLoad.append { done.resume() } } }
+    await pageLoaded()
     try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
       starting = done
       webView.evaluateJavaScript("cxStart()")
@@ -508,9 +560,13 @@ final class CXShareVoice: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavi
     }
   }
 
+  /// Closes the mic, recording or not.
   func discard() {
-    webView?.evaluateJavaScript("cxStop()")
+    closed = true
+    webView?.evaluateJavaScript("cxStop(true)")
     pcm = Data()
+    starting?.resume(throwing: CancellationError())
+    starting = nil
   }
 
   private func stop() async {
@@ -556,6 +612,7 @@ final class CXShareVoice: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavi
       let reason = body["message"] as? String ?? "unknown"
       let message = reason.contains("NotAllowed")
         ? "CX Code can't use the microphone. Allow it in Settings > CX Code."
+        : reason.hasPrefix("Stalled") ? "The mic didn't start. Tap it to try again."
         : "iOS didn't let the share sheet record (\(reason)). Use the keyboard's mic instead."
       starting?.resume(throwing: Failure(message: message))
       starting = nil
@@ -571,7 +628,10 @@ final class CXShareVoice: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavi
     return CGFloat(min(1, max(0, (20 * log10(peak) + 50) / 45)))
   }
 
-  private static func write(_ pcm: Data, rate: Double, to url: URL) throws {
+  /// Half a second of silence goes in front: SpeechTranscriber drops a first word that starts right
+  /// at the beginning of the file.
+  private static func write(_ speech: Data, rate: Double, to url: URL) throws {
+    let pcm = Data(count: Int(rate / 2) * 2) + speech
     guard let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: rate, channels: 1, interleaved: true),
       let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(pcm.count / 2))
     else { throw Failure(message: "bad audio") }
@@ -616,51 +676,122 @@ final class CXShareVoice: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavi
 
   private static let page = """
     <!doctype html><meta charset="utf-8"><script>
-    let ctx, stream, source, node, running = false;
+    // The mic can be open without recording (cxOpen): then only the newest half second is held, and a
+    // start sends it first, so speech that begins with the tap is kept.
+    const LEAD = 8;
+    let ctx, stream, source, node, opening = null, turn = 0, take = 0, idle;
+    let running = false, heard = false, quiet = 0, keep = false, held = [], heardAt = 0;
     const post = (m) => webkit.messageHandlers.cx.postMessage(m);
-    async function cxStart() {
-      if (running) return;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false,
-          noiseSuppression: false, autoGainControl: false } });
-        try { ctx = new AudioContext({ sampleRate: 16000 }); } catch (e) { ctx = new AudioContext(); }
-        await ctx.resume();
-        source = ctx.createMediaStreamSource(stream);
-        node = ctx.createScriptProcessor(ctx.sampleRate <= 24000 ? 1024 : 4096, 1, 1);
-        node.onaudioprocess = (event) => {
-          if (!running) return;
-          const input = event.inputBuffer.getChannelData(0);
-          const pcm = new Int16Array(input.length);
-          let peak = 0;
-          for (let i = 0; i < input.length; i++) {
-            const s = Math.max(-1, Math.min(1, input[i]));
-            peak = Math.max(peak, Math.abs(s));
-            pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
-          }
-          const bytes = new Uint8Array(pcm.buffer);
-          let binary = "";
-          for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-          post({ type: "pcm", data: btoa(binary), peak });
-        };
-        source.connect(node);
-        node.connect(ctx.destination);
-        running = true;
-        post({ type: "started", rate: ctx.sampleRate });
-      } catch (error) {
-        cxRelease();
-        post({ type: "error", message: (error && (error.name + ": " + error.message)) || String(error) });
-      }
+    function live() {
+      const track = stream && stream.getAudioTracks()[0];
+      return !!(ctx && ctx.state === "running" && track && track.readyState === "live" && !track.muted
+        && Date.now() - heardAt < 1500);
+    }
+    function free(s, c) {
+      if (s) s.getTracks().forEach((t) => t.stop());
+      if (c) c.close().catch(() => {});
     }
     function cxRelease() {
+      turn++;
+      clearTimeout(idle);
       try { node && node.disconnect(); source && source.disconnect(); } catch (e) {}
-      if (stream) stream.getTracks().forEach((t) => t.stop());
-      if (ctx) ctx.close().catch(() => {});
-      ctx = stream = source = node = null;
+      free(stream, ctx);
+      ctx = stream = source = node = opening = null;
+      held = [];
     }
-    async function cxStop() {
-      if (running) await new Promise((r) => setTimeout(r, 150));
-      running = false;
+    // "started" waits for real sound, so the sheet never says it is recording before it is.
+    function send(pcm, peak) {
+      if (!heard && (peak > 0 || ++quiet > 15)) {
+        heard = true;
+        post({ type: "started", rate: ctx.sampleRate });
+      }
+      const bytes = new Uint8Array(pcm.buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      post({ type: "pcm", data: btoa(binary), peak });
+    }
+    async function open() {
+      const mine = ++turn;
+      let s, c;
+      try {
+        s = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false,
+          noiseSuppression: false, autoGainControl: false } });
+        if (mine !== turn) return free(s);
+        try { c = new AudioContext({ sampleRate: 16000 }); } catch (e) { c = new AudioContext(); }
+        // WebKit can leave this promise unanswered.
+        await Promise.race([c.resume(), new Promise((r) => setTimeout(r, 1500))]);
+        if (c.state !== "running") throw new Error("Stalled");
+        if (mine !== turn) return free(s, c);
+      } catch (error) {
+        free(s, c);
+        throw error;
+      }
+      stream = s;
+      ctx = c;
+      source = ctx.createMediaStreamSource(stream);
+      node = ctx.createScriptProcessor(ctx.sampleRate <= 24000 ? 1024 : 4096, 1, 1);
+      heardAt = Date.now();
+      node.onaudioprocess = (event) => {
+        heardAt = Date.now();
+        const input = event.inputBuffer.getChannelData(0);
+        const pcm = new Int16Array(input.length);
+        let peak = 0;
+        for (let i = 0; i < input.length; i++) {
+          const s = Math.max(-1, Math.min(1, input[i]));
+          peak = Math.max(peak, Math.abs(s));
+          pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+        }
+        if (running) return send(pcm, peak);
+        held.push([pcm, peak]);
+        if (held.length > LEAD) held.shift();
+      };
+      source.connect(node);
+      node.connect(ctx.destination);
+    }
+    function ready() {
+      if (opening) return opening;
+      if (live()) return Promise.resolve();
       cxRelease();
+      const mine = open().finally(() => { if (opening === mine) opening = null; });
+      return (opening = mine);
+    }
+    function rest() {
+      clearTimeout(idle);
+      idle = setTimeout(() => { if (!running) cxRelease(); }, 300000);
+    }
+    async function cxOpen() {
+      keep = true;
+      try { await ready(); rest(); } catch (e) {}
+    }
+    async function cxStart() {
+      if (running) return;
+      const mine = ++take;
+      const fail = (message) => {
+        if (mine !== take || !running) return;
+        running = false;
+        cxRelease();
+        post({ type: "error", message });
+      };
+      running = true;
+      heard = false;
+      quiet = 0;
+      const lead = live() ? held : [];
+      held = [];
+      lead.forEach(([pcm, peak]) => send(pcm, peak));
+      try {
+        await ready();
+        setTimeout(() => { if (!heard) fail("Stalled"); }, 1500);
+      } catch (error) {
+        fail(error && error.message === "Stalled" ? "Stalled" : (error && (error.name + ": " + error.message)) || String(error));
+      }
+    }
+    // Keeps the mic open for another dictation only if the sheet opened it: music it paused resumes.
+    async function cxStop(close) {
+      if (running && !close) await new Promise((r) => setTimeout(r, 150));
+      running = false;
+      held = [];
+      if (close || !keep || !live()) cxRelease();
+      else rest();
       post({ type: "stopped" });
     }
     </script>
