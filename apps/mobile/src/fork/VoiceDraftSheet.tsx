@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useGT } from "gt-react-native";

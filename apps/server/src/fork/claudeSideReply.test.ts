@@ -1,4 +1,5 @@
-import { ChatImageAttachment, MessageId, ScheduledTaskId, ThreadId } from "@t3tools/contracts";
+import { MessageId, ScheduledTaskId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ChatImageAttachment } from "@t3tools/contracts/chatAttachment";
 import * as Schema from "effect/Schema";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { describe, expect, it } from "vite-plus/test";

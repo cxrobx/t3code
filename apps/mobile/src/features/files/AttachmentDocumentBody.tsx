@@ -1,4 +1,4 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
 
@@ -33,7 +33,8 @@ export function AttachmentDocumentBody(props: {
     | "needsText"
     | "retry"
     | "revision"
-  >;
+  > &
+    Partial<Pick<ReturnType<typeof useAttachmentDocument>, "loadEvents">>;
   readonly name: string;
   readonly environmentId: EnvironmentId | null;
   readonly threadId?: ThreadId | null;
@@ -92,9 +93,23 @@ export function AttachmentDocumentBody(props: {
   }
   if (!document.uri) return null;
   if (document.kind === "epub")
-    return <EpubFilePreview key={document.uri} uri={document.uri} name={props.name} />;
+    return (
+      <EpubFilePreview
+        key={document.uri}
+        uri={document.uri}
+        name={props.name}
+        {...document.loadEvents}
+      />
+    );
   if (document.kind === "audio") {
-    return <AudioFilePreview key={document.revision} uri={document.uri} onRetry={document.retry} />;
+    return (
+      <AudioFilePreview
+        key={document.revision}
+        uri={document.uri}
+        environmentId={props.environmentId}
+        onRetry={document.retry}
+      />
+    );
   }
   if (document.kind === "html") {
     return props.htmlRender ? (
@@ -108,9 +123,10 @@ export function AttachmentDocumentBody(props: {
             ? { environmentId: props.environmentId, threadId: props.threadId }
             : null
         }
+        {...document.loadEvents}
       />
     ) : (
-      <WorkspaceFileWebPreview uri={document.uri} />
+      <WorkspaceFileWebPreview uri={document.uri} {...document.loadEvents} />
     );
   }
   return (

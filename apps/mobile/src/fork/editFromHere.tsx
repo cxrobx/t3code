@@ -4,22 +4,21 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { rewindFileRestore } from "@t3tools/client-runtime/state/thread-repositories";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { CommandId, EnvironmentId, type MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
-  AuthOrchestrationOperateScope,
   type ChatAttachment,
-  CommandId,
+  PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
+} from "@t3tools/contracts/chatAttachment";
+import {
   type ComposerContextRecord,
   ComposerContextId,
-  EnvironmentId,
-  type MessageId,
   type OrchestrationMessageContext,
-  PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-  type ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/composerContext";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Haptics from "expo-haptics";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { getMessages, msg, part, plural, useGT } from "gt-react-native";
 import { type RefObject, useEffect, useState } from "react";
 import { Alert, type ColorValue, Pressable } from "react-native";

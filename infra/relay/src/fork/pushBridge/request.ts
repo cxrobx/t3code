@@ -4,8 +4,8 @@
 import {
   ORCHESTRATION_PROTOCOL_HEADER,
   ORCHESTRATION_PROTOCOL_VERSION,
-  OrchestrationV2ThreadBoundedSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environment";
+import { OrchestrationV2ThreadBoundedSnapshot } from "@t3tools/contracts/orchestrationV2";
 import {
   approvalTextParts,
   derivePendingThreadRequests,

@@ -1,7 +1,8 @@
 // CX fork: what a parent thread's side chats are doing, so its row in the thread list can show
 // it. Upstream rolls up only a side chat's question or approval; this adds that one is working
 // and that one finished since it (or its parent) was last opened. Pure, so it is tested alone.
-import type { OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 
 export type SideChatActivity = "input" | "working" | "done";

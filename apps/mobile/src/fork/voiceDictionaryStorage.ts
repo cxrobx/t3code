@@ -2,8 +2,8 @@ import type { VoiceTranscriber } from "@t3tools/client-runtime/voice-input";
 import {
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
   type SpeechTranscriptionOptions,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+} from "@t3tools/contracts/speech";
+import * as Atom from "effect/reactivity/Atom";
 import { File, Paths } from "expo-file-system";
 
 import { appAtomRegistry } from "../state/atom-registry";

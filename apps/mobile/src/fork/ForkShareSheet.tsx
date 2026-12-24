@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { isListedThreadLineage } from "@t3tools/contracts";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { Image } from "expo-image";
 import { useGT } from "gt-react-native";

@@ -1,11 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import {
-  ProviderDriverKind,
-  ProviderInstanceId,
-  RuntimeRequestId,
-  MessageId,
-  type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
+import { RuntimeRequestId, MessageId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import { Provider, Story, Thread } from "../testkit/story/Story.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";

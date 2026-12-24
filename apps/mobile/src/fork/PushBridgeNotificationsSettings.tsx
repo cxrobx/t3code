@@ -11,7 +11,7 @@ import * as Notifications from "expo-notifications";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
 import { useState, useSyncExternalStore } from "react";
 import { Linking, Platform } from "react-native";

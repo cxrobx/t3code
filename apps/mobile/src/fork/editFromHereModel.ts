@@ -1,14 +1,13 @@
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
+import type { RunAttemptId, RunId } from "@t3tools/contracts/baseSchemas";
 import {
   findProviderHandoffAtRewindBoundary,
   type OrchestrationV2ProviderTurn,
   type OrchestrationV2RunStatus,
   type OrchestrationV2UserMessageInputIntent,
-  type RunAttemptId,
-  type RunId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@t3tools/shared/composerContextReferences";
 
 // CX fork: which user messages can be edited from, the way web's "Edit from here" decides it.

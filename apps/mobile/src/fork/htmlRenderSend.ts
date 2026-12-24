@@ -1,5 +1,5 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { CommandId, MessageId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { CommandId, MessageId } from "@t3tools/contracts/baseSchemas";
 import { useGT } from "gt-react-native";
 import { useRef } from "react";
 import type { WebView } from "react-native-webview";

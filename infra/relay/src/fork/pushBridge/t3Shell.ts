@@ -1,12 +1,12 @@
 // CX fork: follows the local T3 server's thread shell as an ordinary read-only client, the
 // way the apps do, so the official server needs nothing but a scoped session for the bridge.
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  EnvironmentId,
   ORCHESTRATION_PROTOCOL_HEADER,
   ORCHESTRATION_PROTOCOL_VERSION,
-  WsRpcGroup,
-  type OrchestrationV2ShellSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/environment";
+import type { OrchestrationV2ShellSnapshot } from "@t3tools/contracts/orchestrationV2";
+import { WsRpcGroup } from "@t3tools/contracts/rpc";
 import { applyShellStreamEventsWithStatus } from "@t3tools/client-runtime/state/shell";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -19,8 +19,9 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
-import { RpcClient, RpcSerialization } from "effect/rpc";
-import { Socket } from "effect/socket";
+import * as RpcClient from "effect/rpc/RpcClient";
+import * as RpcSerialization from "effect/rpc/RpcSerialization";
+import * as Socket from "effect/socket/Socket";
 
 import type { ShellView } from "./activity.ts";
 import type { BridgeLog } from "./bridge.ts";

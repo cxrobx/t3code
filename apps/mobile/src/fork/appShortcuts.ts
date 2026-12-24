@@ -1,7 +1,7 @@
 // CX fork: wires Home Screen quick actions to live "needs Chris" thread state on iOS and Android,
 // debounced and deduplicated so busy agents do not churn the launcher menu.
 import * as QuickActions from "expo-quick-actions";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { getMessages } from "gt-react-native";
 import { Platform } from "react-native";
 

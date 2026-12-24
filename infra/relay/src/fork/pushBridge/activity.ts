@@ -1,13 +1,12 @@
 // CX fork: what the push bridge would publish per thread, computed from the T3 server's shell.
 // Mirrors apps/server/src/relay/AgentAwarenessRelay.ts, which the official server runs against
 // its own projection; the bridge reads the same rows over the shell subscription instead.
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
 import {
   isListedThreadLineage,
-  type EnvironmentId,
-  type OrchestrationProjectShell,
   type OrchestrationV2ThreadShell,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import type { RelayAgentActivityState } from "@t3tools/contracts/relay";
 import {
   projectThreadAwarenessV2,

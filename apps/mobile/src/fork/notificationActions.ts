@@ -3,7 +3,12 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { CommandId, EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts";
+import {
+  CommandId,
+  EnvironmentId,
+  RuntimeRequestId,
+  ThreadId,
+} from "@t3tools/contracts/baseSchemas";
 import { requireOptionalNativeModule } from "expo";
 import * as Notifications from "expo-notifications";
 import { getMessages, msg } from "gt-react-native";
