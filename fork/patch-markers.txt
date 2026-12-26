@@ -32,7 +32,7 @@ apps/mobile/src/features/agent-awareness/remoteRegistration.ts|!forkOwnsLiveCard
 apps/mobile/src/features/agent-awareness/remoteRegistration.ts|...forkPushToStartToken(),
 apps/mobile/src/features/agent-awareness/remoteRegistration.ts|body.pushToStartToken ?? "",
 apps/mobile/src/connection/platform.ts|forkConnectionWakeups,
-apps/mobile/src/features/sharing/IncomingShareProvider.tsx|if (presentForkShare(snapshot.drafts[0], consumeShare)) return;
+apps/mobile/src/features/sharing/IncomingShareProvider.tsx|presentForkShare(snapshot.drafts[0], consumeShare)
 apps/mobile/src/features/threads/ThreadFeed.tsx|markdown: withForkAppLinks(
 apps/mobile/src/features/threads/ThreadFeed.tsx|if (openForkAppLink(presentation.href)) return;
 apps/mobile/src/features/threads/ThreadFeed.tsx|<VoiceDraftButton
