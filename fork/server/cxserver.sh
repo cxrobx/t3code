@@ -8,8 +8,7 @@ WORKTREE=${CXSERVER_WORKTREE:-$HOME/Projects/t3code-cxserver}
 RELEASES=${CXSERVER_RELEASES:-$HOME/.local/share/cx-t3-server/releases}
 T3_HOME=${T3CODE_HOME:-$HOME/.t3}
 STATE=$T3_HOME/runtime/service-state.json
-WATCHDOG=gui/$(id -u)/com.cx.t3-watchdog
-WATCHDOG_PLIST=$HOME/Library/LaunchAgents/com.cx.t3-watchdog.plist
+KEEPER=$HOME/.local/bin/t3-watchdog
 
 CLEANUP=()
 trap 'for step in ${CLEANUP[@]+"${CLEANUP[@]}"}; do eval "$step"; done' EXIT
@@ -59,12 +58,11 @@ build() {
   echo "Built $RELEASES/v$version. Switch to it with: $0 fork $version"
 }
 
-# The watchdog restarts a server that stops answering; keep it out of the way of a planned restart.
+# The T3 keeper restarts a server that stops answering; keep it out of the way of a planned restart.
+# The pause expires by itself, so a switch that gets killed cannot leave the server unwatched.
 pause_watchdog() {
-  if launchctl print "$WATCHDOG" > /dev/null 2>&1; then
-    launchctl bootout "$WATCHDOG" 2> /dev/null || true
-    CLEANUP+=('launchctl bootstrap "gui/$(id -u)" "$WATCHDOG_PLIST" 2> /dev/null || true')
-  fi
+  "$KEEPER" pause 1800 "cxserver switch" || die "Could not pause the T3 keeper ($KEEPER)."
+  CLEANUP+=('"$KEEPER" resume || true')
 }
 
 update_to() {

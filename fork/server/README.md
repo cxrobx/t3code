@@ -30,8 +30,9 @@ own terminals.
 A switch goes through T3's own `t3 update`: it verifies the archive's checksum, checks that the
 runtime can open the database, snapshots the database, trial-boots the new runtime and rolls back
 if that fails. Open T3 windows reconnect on their own and turns that were running pick up again.
-The watchdog (`~/.local/bin/t3-watchdog`) is paused for the switch so it can't restart the
-server halfway through.
+The T3 keeper (`~/.local/bin/t3-watchdog`) is paused for the switch so it can't restart the
+server halfway through. It takes over again when the switch ends, or after 30 minutes if the switch
+is killed: a stall gets one restart, then a recovery agent in a Rex session named `t3-keeper`.
 
 ## How it fits together
 
