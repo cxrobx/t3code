@@ -68,3 +68,9 @@ apps/mobile/src/features/shortcuts/appShortcutsRuntime.ts|const unsubscribeFork 
 apps/mobile/src/App.tsx|if (!forkSupportsAppShortcuts(Platform.OS) || publishedLocale.current === locale) return;
 pnpm-workspace.yaml|expo-quick-actions@6.0.2: patches/expo-quick-actions@6.0.2.patch
 apps/mobile/src/features/threads/ThreadHeader.tsx|if (props.thread) titleMenu.push(forkThreadTitleCopyMenu(props.thread, m));
+# Not hooks: library code CXQuoteSelection.m changes at launch
+apps/mobile/node_modules/react-native-enriched-markdown/ios/segments/ENRMBlockquoteContainerView.mm|@implementation ENRMBlockquoteContainerView
+apps/mobile/node_modules/react-native-enriched-markdown/ios/segments/ENRMBlockquoteContainerView.mm|configurationForMenuAtLocation:(CGPoint)location
+apps/mobile/node_modules/react-native-enriched-markdown/ios/segments/ENRMBlockquoteContainerView.mm|- (void)copyPlainTextToPasteboard
+apps/mobile/node_modules/react-native-enriched-markdown/ios/segments/ENRMBlockquoteContainerView.mm|view.textView.delegate = self;
+apps/mobile/node_modules/react-native-enriched-markdown/ios/EnrichedMarkdown.mm|editMenuForTextInRange:(NSRange)range
