@@ -57,6 +57,7 @@ export function applyForkConfig(
       ...withForkShareBox((rewritten.plugins ?? []).map(withFullScreenSplash)),
       "./plugins/withForkMultipleWindows.cjs",
       "./plugins/withForkAppIntents.cjs",
+      ...withForkQuickSend(rewritten.plugins ?? []),
     ],
     ios: {
       ...rewritten.ios,
@@ -84,6 +85,13 @@ function withForkShareBox(plugins: PluginEntry[]): PluginEntry[] {
   return at < 0
     ? plugins
     : [...plugins.slice(0, at), "./plugins/withForkShareBox.cjs", ...plugins.slice(at)];
+}
+
+/** The share sheet's one-tap action is an extension too, so Personal Team builds go without it. */
+function withForkQuickSend(plugins: PluginEntry[]): PluginEntry[] {
+  return plugins.includes("./plugins/withShareExtensionDisplayName.cjs")
+    ? ["./plugins/withForkQuickSend.cjs"]
+    : [];
 }
 
 /**

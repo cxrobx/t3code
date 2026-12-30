@@ -11,7 +11,9 @@ const { withDangerousMod } = require("expo/config-plugins");
 
 const TARGET = "expo-sharing-extension";
 const MARKER = "// MARK: - CX fork share box";
-const SOURCE = path.join(__dirname, "fork", "CXShareBox.swift");
+const SOURCES = ["CXShareBox.swift", "CXShareInbox.swift"].map((file) =>
+  path.join(__dirname, "fork", file),
+);
 
 module.exports = (config) =>
   withDangerousMod(config, [
@@ -34,7 +36,10 @@ module.exports = (config) =>
       const template = code.includes(MARKER)
         ? code.slice(0, code.lastIndexOf("\n", code.indexOf(MARKER)))
         : code;
-      fs.writeFileSync(swift, template + fs.readFileSync(SOURCE, "utf8"));
+      fs.writeFileSync(
+        swift,
+        template + SOURCES.map((source) => fs.readFileSync(source, "utf8")).join(""),
+      );
 
       // plutil, not a plist library: the app doesn't depend on one, and prebuild runs on a Mac.
       const set = (key, type, value) =>
